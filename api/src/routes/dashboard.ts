@@ -1,0 +1,70 @@
+import { Router } from "express";
+import type { RowDataPacket } from "mysql2/promise";
+import { pool } from "../db.js";
+
+export const dashboardRouter = Router();
+
+// Nilai residu penyusutan garis lurus (10% dari harga perolehan). Konfirmasi ke bagian keuangan.
+const RESIDUAL_RATE = 0.1;
+
+const VALUED = "purchase_price IS NOT NULL AND purchase_date IS NOT NULL";
+const ACTIVE = "status NOT IN ('Disposed', 'Lost')";
+
+dashboardRouter.get("/summary", async (_req, res) => {
+  const [totals, byCategory, byStatus, byLocation, byDivision] =
+    await Promise.all([
+      pool.query<RowDataPacket[]>(
+        `SELECT COUNT(*) AS asset_count,
+              COALESCE(SUM(CASE WHEN ${VALUED} THEN 1 ELSE 0 END), 0) AS valued_count,
+              COALESCE(SUM(CASE WHEN ${VALUED} THEN 0 ELSE 1 END), 0) AS missing_value_count,
+              COALESCE(SUM(CASE WHEN ${VALUED} THEN purchase_price END), 0) AS total_purchase_price,
+              COALESCE(SUM(CASE WHEN ${VALUED} THEN
+                purchase_price - purchase_price * (1 - ?) *
+                LEAST(1, GREATEST(0, TIMESTAMPDIFF(MONTH, purchase_date, CURDATE())) / (useful_life_years * 12))
+              END), 0) AS total_book_value
+       FROM assets WHERE ${ACTIVE}`,
+        [RESIDUAL_RATE],
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT c.code AS code, c.name AS name, COUNT(*) AS total
+       FROM assets a JOIN categories c ON c.id = a.category_id
+        WHERE a.${ACTIVE}
+       GROUP BY c.id ORDER BY total DESC`,
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT status AS name, COUNT(*) AS total FROM assets GROUP BY status ORDER BY total DESC`,
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT l.name AS name, COUNT(*) AS total
+       FROM assets a JOIN locations l ON l.id = a.location_id
+       WHERE a.${ACTIVE}
+       GROUP BY l.id ORDER BY total DESC`,
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT d.code AS name, COUNT(*) AS total
+       FROM assets a JOIN divisions d ON d.id = a.division_id
+       WHERE a.${ACTIVE}
+       GROUP BY d.id ORDER BY total DESC`,
+      ),
+    ]);
+
+  const t = totals[0][0];
+  const rows = (r: RowDataPacket[]) =>
+    r.map((x) => ({
+      code: x.code ?? null,
+      name: x.name as string,
+      total: Number(x.total),
+    }));
+
+  res.json({
+    asset_count: Number(t.asset_count),
+    valued_count: Number(t.valued_count),
+    missing_value_count: Number(t.missing_value_count),
+    total_purchase_price: Number(t.total_purchase_price),
+    total_book_value: Math.round(Number(t.total_book_value)),
+    by_category: rows(byCategory[0]),
+    by_status: rows(byStatus[0]),
+    by_location: rows(byLocation[0]),
+    by_division: rows(byDivision[0]),
+  });
+});

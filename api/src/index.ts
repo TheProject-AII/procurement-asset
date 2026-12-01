@@ -1,0 +1,52 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { pool } from "./db.js";
+import { requireAuth } from "./auth.js";
+import { authRouter } from "./routes/auth.js";
+import { assetsRouter } from "./routes/assets.js";
+import { dashboardRouter } from "./routes/dashboard.js";
+
+const app = express();
+
+// Di server, request melewati 2 proxy (reverse proxy VPS dan nginx container).
+// Isi TRUST_PROXY=2 di env server supaya IP pengunjung terbaca benar untuk pembatas login.
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
+
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+    credentials: true,
+  }),
+);
+app.use(express.json());
+app.use(cookieParser());
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use("/api/auth", authRouter);
+app.use("/api/assets", requireAuth, assetsRouter);
+app.use("/api/dashboard", requireAuth, dashboardRouter);
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.get("/health/db", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok", db: "connected" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ status: "error", db: "unreachable" });
+  }
+});
+
+const port = Number(process.env.PORT ?? 3000);
+app.listen(port, () => {
+  console.log(`API berjalan di http://localhost:${port}`);
+});
