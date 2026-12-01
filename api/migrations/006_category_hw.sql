@@ -1,0 +1,1 @@
+UPDATE categories SET code = 'HW', name = 'IT Hardware' WHERE code = 'IT';
