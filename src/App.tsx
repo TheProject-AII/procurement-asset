@@ -5,16 +5,23 @@ import AssetsPage from "./pages/AssetsPage";
 function App() {
   return (
     <BrowserRouter>
-      <nav className="nav">
-        <NavLink to="/" end>
-          Dashboard
-        </NavLink>
-        <NavLink to="/aset">Aset</NavLink>
-      </nav>
-      <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/aset" element={<AssetsPage />} />
-      </Routes>
+      <div className="layout">
+        <aside className="sidebar">
+          <div className="brand">Procurement Asset</div>
+          <nav className="menu">
+            <NavLink to="/" end>
+              Dashboard
+            </NavLink>
+            <NavLink to="/aset">Data Aset</NavLink>
+          </nav>
+        </aside>
+        <main className="content">
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/aset" element={<AssetsPage />} />
+          </Routes>
+        </main>
+      </div>
     </BrowserRouter>
   );
 }
