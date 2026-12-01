@@ -22,8 +22,6 @@ services:
       LETSENCRYPT_HOST: eproc.so-mak.com
     expose:
       - "80"
-    volumes:
-      - ./config/htpasswd:/etc/nginx/.htpasswd:ro
     depends_on:
       - asset-api
     networks:
