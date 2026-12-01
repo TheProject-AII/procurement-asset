@@ -59,3 +59,10 @@ export interface AssetListParams {
   status?: string;
   location?: string;
 }
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: "admin" | "staff";
+}
