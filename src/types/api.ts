@@ -50,6 +50,19 @@ export interface Paginated<T> {
   total_pages: number;
 }
 
+export type AssetSortKey =
+  | "asset_code"
+  | "asset_name"
+  | "entity"
+  | "category"
+  | "division"
+  | "location"
+  | "user_pic"
+  | "purchase_date"
+  | "purchase_price"
+  | "status"
+  | "asset_condition";
+
 export interface AssetListParams {
   page?: number;
   limit?: number;
@@ -58,6 +71,8 @@ export interface AssetListParams {
   category?: string;
   status?: string;
   location?: string;
+  sort?: AssetSortKey;
+  dir?: "asc" | "desc";
 }
 
 export interface AuthUser {
