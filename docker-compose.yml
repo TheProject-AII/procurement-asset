@@ -1,0 +1,39 @@
+services:
+  asset-api:
+    build:
+      context: ./api
+    restart: unless-stopped
+    env_file:
+      - ./config/api.env
+    expose:
+      - "3000"
+    networks:
+      - asset-internal
+      - mysql_mysql_net
+
+  asset-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      VIRTUAL_HOST: eproc.so-mak.com
+      VIRTUAL_PORT: "80"
+      LETSENCRYPT_HOST: eproc.so-mak.com
+    expose:
+      - "80"
+    volumes:
+      - ./config/htpasswd:/etc/nginx/.htpasswd:ro
+    depends_on:
+      - asset-api
+    networks:
+      - asset-internal
+      - net
+
+networks:
+  asset-internal:
+    driver: bridge
+  net:
+    external: true
+  mysql_mysql_net:
+    external: true
