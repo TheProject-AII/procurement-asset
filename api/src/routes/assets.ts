@@ -111,21 +111,93 @@ assetsRouter.post("/", async (req, res) => {
   }
 });
 
-assetsRouter.get("/", async (_req, res) => {
-  const [rows] = await pool.query<RowDataPacket[]>(`
-    SELECT a.asset_code, a.asset_name, e.code AS entity, c.code AS category,
-           c.name AS category_name, d.code AS division, l.name AS location,
-           a.user_pic, a.purchase_date, a.purchase_price, a.useful_life_years,
-           a.status, a.asset_condition, a.created_at
-    FROM assets a
-    JOIN entities e ON e.id = a.entity_id
-    JOIN categories c ON c.id = a.category_id
-    JOIN divisions d ON d.id = a.division_id
-    JOIN locations l ON l.id = a.location_id
-    ORDER BY a.id DESC
-    LIMIT 200
-  `);
-  res.json(rows);
+const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  q: z.string().trim().optional(),
+  entity: z.string().trim().toUpperCase().optional(),
+  category: z.string().trim().toUpperCase().optional(),
+  status: z
+    .enum(["Active", "Repair", "Borrowed", "Disposed", "Lost"])
+    .optional(),
+  location: z.string().trim().optional(),
+});
+
+const LIST_FROM = `
+  FROM assets a
+  JOIN entities e ON e.id = a.entity_id
+  JOIN categories c ON c.id = a.category_id
+  JOIN divisions d ON d.id = a.division_id
+  JOIN locations l ON l.id = a.location_id
+`;
+
+assetsRouter.get("/", async (req, res) => {
+  const parsed = listQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "Parameter tidak valid",
+      details: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+  const { page, limit, q, entity, category, status, location } = parsed.data;
+
+  const where: string[] = [];
+  const params: (string | number)[] = [];
+  if (q) {
+    where.push(
+      "(a.asset_code LIKE ? OR a.asset_name LIKE ? OR a.legacy_asset_id LIKE ?)",
+    );
+    const like = `%${q}%`;
+    params.push(like, like, like);
+  }
+  if (entity) {
+    where.push("e.code = ?");
+    params.push(entity);
+  }
+  if (category) {
+    where.push("c.code = ?");
+    params.push(category);
+  }
+  if (status) {
+    where.push("a.status = ?");
+    params.push(status);
+  }
+  if (location) {
+    where.push("l.name = ?");
+    params.push(location);
+  }
+  const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+
+  const [countRows] = await pool.query<RowDataPacket[]>(
+    `SELECT COUNT(*) AS total ${LIST_FROM} ${whereSql}`,
+    params,
+  );
+  const total = Number(countRows[0].total);
+
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT a.asset_code, a.legacy_asset_id, a.asset_name,
+            e.code AS entity, c.code AS category, c.name AS category_name,
+            d.code AS division, l.name AS location,
+            a.user_pic, a.purchase_date, a.purchase_price, a.useful_life_years,
+            a.status, a.asset_condition, a.created_at
+     ${LIST_FROM} ${whereSql}
+     ORDER BY a.id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, limit, (page - 1) * limit],
+  );
+
+  res.json({
+    data: rows.map((r) => ({
+      ...r,
+      purchase_price:
+        r.purchase_price === null ? null : Number(r.purchase_price),
+    })),
+    page,
+    limit,
+    total,
+    total_pages: Math.max(1, Math.ceil(total / limit)),
+  });
 });
 
 assetsRouter.get("/:code", async (req, res) => {
