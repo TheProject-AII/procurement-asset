@@ -1,11 +1,25 @@
 import { useEffect, useState } from "react";
 import { getAssets } from "../api/assets";
-import type { AssetListItem, Paginated } from "../types/api";
+import type { AssetListItem, AssetSortKey, Paginated } from "../types/api";
 
 const LIMIT = 20;
 const ENTITIES = ["MUI", "GTP", "MAK", "AII"];
 const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
 const rupiah = new Intl.NumberFormat("id-ID");
+
+const COLUMNS: { key: AssetSortKey; label: string; num?: boolean }[] = [
+  { key: "asset_code", label: "Kode aset" },
+  { key: "asset_name", label: "Nama" },
+  { key: "entity", label: "Entity" },
+  { key: "category", label: "Kategori" },
+  { key: "division", label: "Divisi" },
+  { key: "location", label: "Lokasi" },
+  { key: "user_pic", label: "PIC" },
+  { key: "purchase_date", label: "Tgl beli" },
+  { key: "purchase_price", label: "Harga", num: true },
+  { key: "status", label: "Status" },
+  { key: "asset_condition", label: "Kondisi" },
+];
 
 export default function AssetsPage() {
   const [page, setPage] = useState(1);
@@ -13,6 +27,8 @@ export default function AssetsPage() {
   const [q, setQ] = useState("");
   const [entity, setEntity] = useState("");
   const [status, setStatus] = useState("");
+  const [sort, setSort] = useState<AssetSortKey | "">("");
+  const [dir, setDir] = useState<"asc" | "desc">("asc");
   const [result, setResult] = useState<{
     key: string;
     data: Paginated<AssetListItem>;
@@ -28,11 +44,19 @@ export default function AssetsPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const key = JSON.stringify({ page, q, entity, status });
+  const key = JSON.stringify({ page, q, entity, status, sort, dir });
 
   useEffect(() => {
     let cancelled = false;
-    getAssets({ page, limit: LIMIT, q, entity, status })
+    getAssets({
+      page,
+      limit: LIMIT,
+      q,
+      entity,
+      status,
+      sort: sort || undefined,
+      dir,
+    })
       .then((data) => {
         if (cancelled) return;
         setResult({ key, data });
@@ -45,15 +69,30 @@ export default function AssetsPage() {
     return () => {
       cancelled = true;
     };
-  }, [key, page, q, entity, status]);
+  }, [key, page, q, entity, status, sort, dir]);
+
+  // Klik 1: naik, klik 2: turun, klik 3: kembali ke urutan awal
+  const toggleSort = (col: AssetSortKey) => {
+    if (sort !== col) {
+      setSort(col);
+      setDir("asc");
+    } else if (dir === "asc") {
+      setDir("desc");
+    } else {
+      setSort("");
+      setDir("asc");
+    }
+    setPage(1);
+  };
 
   const data = result?.data;
   const loading = result?.key !== key;
   const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0;
   const to = data ? Math.min(data.page * data.limit, data.total) : 0;
+  const offset = data ? (data.page - 1) * data.limit : 0;
 
   return (
-    <div className="page">
+    <div className="page assets-page">
       <h1>Data Aset</h1>
 
       <div className="toolbar">
@@ -99,22 +138,37 @@ export default function AssetsPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Kode aset</th>
-              <th>Nama</th>
-              <th>Entity</th>
-              <th>Kategori</th>
-              <th>Divisi</th>
-              <th>Lokasi</th>
-              <th>PIC</th>
-              <th>Tgl beli</th>
-              <th className="num">Harga</th>
-              <th>Status</th>
-              <th>Kondisi</th>
+              <th className="num">No</th>
+              {COLUMNS.map((c) => (
+                <th
+                  key={c.key}
+                  className={c.num ? "num" : undefined}
+                  aria-sort={
+                    sort === c.key
+                      ? dir === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : "none"
+                  }
+                >
+                  <button
+                    type="button"
+                    className={`th-sort${sort === c.key ? " active" : ""}`}
+                    onClick={() => toggleSort(c.key)}
+                  >
+                    {c.label}
+                    <span className="sort-icon" aria-hidden="true">
+                      {sort === c.key ? (dir === "asc" ? "▲" : "▼") : "↕"}
+                    </span>
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {data?.data.map((a) => (
+            {data?.data.map((a, i) => (
               <tr key={a.asset_code}>
+                <td className="num">{offset + i + 1}</td>
                 <td className="mono">{a.asset_code}</td>
                 <td>{a.asset_name}</td>
                 <td>{a.entity}</td>
@@ -134,7 +188,7 @@ export default function AssetsPage() {
             ))}
             {data && data.data.length === 0 && (
               <tr>
-                <td colSpan={11}>Tidak ada aset yang cocok.</td>
+                <td colSpan={12}>Tidak ada aset yang cocok.</td>
               </tr>
             )}
           </tbody>
