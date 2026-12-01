@@ -3,11 +3,13 @@ import express from "express";
 import cors from "cors";
 import { pool } from "./db.js";
 import { assetsRouter } from "./routes/assets.js";
+import { dashboardRouter } from "./routes/dashboard.js";
 
 const app = express();
 app.use(cors({ origin: process.env.CORS_ORIGIN ?? "http://localhost:5173" }));
 app.use(express.json());
 app.use("/api/assets", assetsRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
