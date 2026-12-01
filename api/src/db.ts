@@ -9,4 +9,5 @@ export const pool = mysql.createPool({
   allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY === "true",
   waitForConnections: true,
   connectionLimit: 10,
+  dateStrings: ["DATE"],
 });
