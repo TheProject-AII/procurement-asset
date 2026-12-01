@@ -6,7 +6,7 @@ export interface AssetCodeParts {
   sequence: number; // 1-9999
 }
 
-const ASSET_CODE_REGEX = /^([A-Z]{3})-([A-Z]{3})-(\d{2})-(\d{2})-(\d{4})$/;
+const ASSET_CODE_REGEX = /^([A-Z]{3})-([A-Z]{2,3})-(\d{2})-(\d{2})-(\d{4})$/;
 
 const pad = (n: number, len: number) => String(n).padStart(len, "0");
 

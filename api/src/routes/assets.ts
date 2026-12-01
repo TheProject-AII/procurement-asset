@@ -29,8 +29,10 @@ const createAssetSchema = z.object({
     .optional(),
   purchase_price: z.number().nonnegative().optional(),
   useful_life_years: z.number().int().min(1).max(50).optional(),
-  status: z.enum(["Active", "Repair", "Disposed", "Lost"]).optional(),
-  asset_condition: z.enum(["Good", "Fair", "Poor"]).optional(),
+  status: z
+    .enum(["Active", "Repair", "Borrowed", "Disposed", "Lost"])
+    .optional(),
+  asset_condition: z.enum(["Excellent", "Good", "Fair", "Damaged"]).optional(),
   remarks: z.string().optional(),
   legacy_asset_id: z.string().max(50).optional(),
 });
