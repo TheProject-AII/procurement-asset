@@ -10,6 +10,7 @@ const rupiah = new Intl.NumberFormat("id-ID");
 const COLUMNS: { key: AssetSortKey; label: string; num?: boolean }[] = [
   { key: "asset_code", label: "Kode aset" },
   { key: "asset_name", label: "Nama" },
+  { key: "serial_number", label: "SN" },
   { key: "entity", label: "Entity" },
   { key: "category", label: "Kategori" },
   { key: "division", label: "Divisi" },
@@ -171,6 +172,7 @@ export default function AssetsPage() {
                 <td className="num">{offset + i + 1}</td>
                 <td className="mono">{a.asset_code}</td>
                 <td>{a.asset_name}</td>
+                <td>{a.serial_number ?? "-"}</td>
                 <td>{a.entity}</td>
                 <td>{a.category}</td>
                 <td>{a.division}</td>

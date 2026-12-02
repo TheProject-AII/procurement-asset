@@ -121,7 +121,39 @@ const listQuerySchema = z.object({
     .enum(["Active", "Repair", "Borrowed", "Disposed", "Lost"])
     .optional(),
   location: z.string().trim().optional(),
+  sort: z
+    .enum([
+      "asset_code",
+      "asset_name",
+      "serial_number",
+      "entity",
+      "category",
+      "division",
+      "location",
+      "user_pic",
+      "purchase_date",
+      "purchase_price",
+      "status",
+      "asset_condition",
+    ])
+    .optional(),
+  dir: z.enum(["asc", "desc"]).default("asc"),
 });
+
+const SORT_COLUMNS = {
+  asset_code: "a.asset_code",
+  asset_name: "a.asset_name",
+  serial_number: "a.serial_number",
+  entity: "e.code",
+  category: "c.code",
+  division: "d.code",
+  location: "l.name",
+  user_pic: "a.user_pic",
+  purchase_date: "a.purchase_date",
+  purchase_price: "a.purchase_price",
+  status: "a.status",
+  asset_condition: "a.asset_condition",
+} as const;
 
 const LIST_FROM = `
   FROM assets a
@@ -140,16 +172,17 @@ assetsRouter.get("/", async (req, res) => {
     });
     return;
   }
-  const { page, limit, q, entity, category, status, location } = parsed.data;
+  const { page, limit, q, entity, category, status, location, sort, dir } =
+    parsed.data;
 
   const where: string[] = [];
   const params: (string | number)[] = [];
   if (q) {
     where.push(
-      "(a.asset_code LIKE ? OR a.asset_name LIKE ? OR a.legacy_asset_id LIKE ?)",
+      "(a.asset_code LIKE ? OR a.asset_name LIKE ? OR a.legacy_asset_id LIKE ? OR a.serial_number LIKE ?)",
     );
     const like = `%${q}%`;
-    params.push(like, like, like);
+    params.push(like, like, like, like);
   }
   if (entity) {
     where.push("e.code = ?");
@@ -168,7 +201,11 @@ assetsRouter.get("/", async (req, res) => {
     params.push(location);
   }
   const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
-
+  const orderBy = sort
+    ? `${SORT_COLUMNS[sort]} IS NULL, ${SORT_COLUMNS[sort]} ${
+        dir === "desc" ? "DESC" : "ASC"
+      }, a.id DESC`
+    : "a.id DESC";
   const [countRows] = await pool.query<RowDataPacket[]>(
     `SELECT COUNT(*) AS total ${LIST_FROM} ${whereSql}`,
     params,
@@ -179,10 +216,10 @@ assetsRouter.get("/", async (req, res) => {
     `SELECT a.asset_code, a.legacy_asset_id, a.asset_name,
             e.code AS entity, c.code AS category, c.name AS category_name,
             d.code AS division, l.name AS location,
-            a.user_pic, a.purchase_date, a.purchase_price, a.useful_life_years,
+            a.serial_number, a.user_pic, a.purchase_date, a.purchase_price, a.useful_life_years,
             a.status, a.asset_condition, a.created_at
      ${LIST_FROM} ${whereSql}
-     ORDER BY a.id DESC
+     ORDER BY ${orderBy}
      LIMIT ? OFFSET ?`,
     [...params, limit, (page - 1) * limit],
   );
