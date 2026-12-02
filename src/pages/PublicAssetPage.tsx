@@ -64,7 +64,9 @@ export default function PublicAssetPage() {
           <p>
             <a href="mailto:it-support@mui.co.id">it-support@mui.co.id</a>
           </p>
-          <p className="pub-muted">Plaza Asia Lt. 16, Jl. Sudirman Kav. 59</p>
+          <p className="pub-muted">
+            HQ-AII, Plaza Asia Lt. 16, Jl. Sudirman Kav. 59
+          </p>
         </div>
       </div>
     </div>
