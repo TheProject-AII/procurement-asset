@@ -28,6 +28,7 @@ export interface AssetListItem {
   asset_code: string;
   legacy_asset_id: string | null;
   asset_name: string;
+  serial_number: string | null;
   entity: string;
   category: string;
   category_name: string;
@@ -53,6 +54,7 @@ export interface Paginated<T> {
 export type AssetSortKey =
   | "asset_code"
   | "asset_name"
+  | "serial_number"
   | "entity"
   | "category"
   | "division"
