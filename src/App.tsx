@@ -4,6 +4,7 @@ import ProtectedRoute from "./auth/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
 import DashboardPage from "./pages/DashboardPage";
 import AssetsPage from "./pages/AssetsPage";
+import AddAssetPage from "./pages/AddAssetPage";
 import LoginPage from "./pages/LoginPage";
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/aset" element={<AssetsPage />} />
+              <Route path="/aset/baru" element={<AddAssetPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

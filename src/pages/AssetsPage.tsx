@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAssets } from "../api/assets";
+import LabelModal from "../components/LabelModal";
 import type { AssetListItem, AssetSortKey, Paginated } from "../types/api";
 
 const LIMIT = 20;
@@ -35,6 +36,10 @@ export default function AssetsPage() {
     data: Paginated<AssetListItem>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [labelAsset, setLabelAsset] = useState<{
+    code: string;
+    name: string;
+  } | null>(null);
 
   // Pencarian dikirim 300 ms setelah berhenti mengetik
   useEffect(() => {
@@ -164,6 +169,7 @@ export default function AssetsPage() {
                   </button>
                 </th>
               ))}
+              <th>Tag Asset</th>
             </tr>
           </thead>
           <tbody>
@@ -186,15 +192,33 @@ export default function AssetsPage() {
                 </td>
                 <td>{a.status}</td>
                 <td>{a.asset_condition}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn-label"
+                    onClick={() =>
+                      setLabelAsset({ code: a.asset_code, name: a.asset_name })
+                    }
+                  >
+                    Print
+                  </button>
+                </td>
               </tr>
             ))}
             {data && data.data.length === 0 && (
               <tr>
-                <td colSpan={12}>Tidak ada aset yang cocok.</td>
+                <td colSpan={14}>Tidak ada aset yang cocok.</td>
               </tr>
             )}
           </tbody>
         </table>
+        {labelAsset && (
+          <LabelModal
+            code={labelAsset.code}
+            name={labelAsset.name}
+            onClose={() => setLabelAsset(null)}
+          />
+        )}
       </div>
 
       {data && (

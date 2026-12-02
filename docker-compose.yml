@@ -10,6 +10,7 @@ services:
     networks:
       - asset-internal
       - mysql_mysql_net
+      - net
 
   asset-web:
     build:

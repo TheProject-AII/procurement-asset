@@ -111,6 +111,26 @@ assetsRouter.post("/", async (req, res) => {
   }
 });
 
+assetsRouter.get("/master", async (_req, res) => {
+  try {
+    const [entities] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM entities ORDER BY code",
+    );
+    const [categories] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM categories ORDER BY code",
+    );
+    const [divisions] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM divisions ORDER BY code",
+    );
+    const [locations] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM locations ORDER BY name",
+    );
+    res.json({ entities, categories, divisions, locations });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuat data master" });
+  }
+});
 const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

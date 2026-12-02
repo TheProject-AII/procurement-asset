@@ -48,7 +48,8 @@ export default function AppLayout() {
           <NavLink to="/" end>
             Dashboard
           </NavLink>
-          <NavLink to="/aset">Data Aset</NavLink>
+          <NavLink to="/aset" end>Data Aset</NavLink>
+          <NavLink to="/aset/baru">Tambah Aset</NavLink>
         </nav>
       </aside>
 

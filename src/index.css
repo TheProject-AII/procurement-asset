@@ -759,3 +759,36 @@ body {
 .th-sort.active .sort-icon {
   opacity: 1;
 }
+
+/* Modal label */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: min(520px, 92vw); }
+.modal h3 { margin: 0 0 12px; }
+.label-canvas { width: 100%; image-rendering: pixelated; border: 1px dashed var(--border); background: #fff; }
+.modal-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+.btn-label { padding: 4px 10px; font-size: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); cursor: pointer; }
+.btn-label:hover { background: var(--bg); }
+
+.modal-copies { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+.modal-copies input { width: 64px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; }
+.modal-msg { margin: 12px 0 0; font-size: 13px; }
+.modal-msg.ok { color: #15803d; }
+.modal-msg.err { color: #b91c1c; }
+.btn-print { background: var(--fg); color: var(--card); border: 1px solid var(--fg); border-radius: 6px; padding: 6px 16px; cursor: pointer; }
+.btn-print:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Form tambah aset */
+.form-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; max-width: 860px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.form-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.form-field input, .form-field select, .form-field textarea { padding: 8px 10px; font-size: 14px; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-family: inherit; }
+.form-wide { grid-column: 1 / -1; }
+.form-actions { display: flex; gap: 8px; margin-top: 18px; }
+.form-error { color: #b91c1c; font-size: 13px; margin: 12px 0 0; }
+.form-success { text-align: center; }
+.form-code { font-family: ui-monospace, Consolas, monospace; font-size: 24px; font-weight: 700; margin: 4px 0; }
+.form-sub { color: var(--muted); margin: 0; }
+.form-success .form-actions { justify-content: center; }
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
