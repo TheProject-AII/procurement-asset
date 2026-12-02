@@ -4,6 +4,8 @@ import QRCode from "qrcode";
 // Kalau ganti gulungan, ubah LABEL_W (panjang label, 8 titik per mm).
 export const LABEL_W = 240; // 30 mm
 export const LABEL_H = 96; // 12 mm
+// Jarak aman kiri-kanan (titik). Kalau posisi label bergeser, isi tetap tidak terpotong.
+export const MARGIN_X = 16; // 2 mm
 
 export const PUBLIC_URL = "https://eproc.so-mak.com";
 
@@ -52,7 +54,7 @@ export function drawLabel(
   const n = qr.modules.size;
   const scale = Math.max(1, Math.floor(88 / n));
   const qrSize = n * scale;
-  const qx = 4;
+  const qx = MARGIN_X;
   const qy = Math.floor((LABEL_H - qrSize) / 2);
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
@@ -63,7 +65,7 @@ export function drawLabel(
   }
 
   const tx = qx + qrSize + 8;
-  const maxW = LABEL_W - tx - 3;
+  const maxW = LABEL_W - tx - MARGIN_X;
   const sn = serial && serial.trim() ? serial.trim() : "";
   const snText = sn ? "SN: " + sn : "SN not found";
 
