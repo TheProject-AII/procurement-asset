@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { createAsset, getMaster } from "../api/master";
 import type { MasterData, NewAsset } from "../api/master";
 import LabelModal from "../components/LabelModal";
+import PicField from "../components/PicField";
 
 const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
 const CONDITIONS = ["Excellent", "Good", "Fair", "Damaged"];
@@ -40,6 +41,7 @@ export default function AddAssetPage() {
     null,
   );
   const [showLabel, setShowLabel] = useState(false);
+  const [employeeId, setEmployeeId] = useState<number | null>(null);
 
   useEffect(() => {
     getMaster()
@@ -79,6 +81,7 @@ export default function AddAssetPage() {
       if (v) payload[k] = v;
     }
     if (form.purchase_date) payload.purchase_date = form.purchase_date;
+    if (employeeId !== null) payload.employee_id = employeeId;
     if (form.purchase_price !== "")
       payload.purchase_price = Number(form.purchase_price);
     if (form.useful_life_years !== "")
@@ -104,6 +107,7 @@ export default function AddAssetPage() {
       location: f.location,
     }));
     setCreated(null);
+    setEmployeeId(null);
     setShowLabel(false);
   }
 
@@ -250,14 +254,14 @@ export default function AddAssetPage() {
             />
           </label>
 
-          <label className="form-field">
-            PIC
-            <input
-              maxLength={100}
-              value={form.user_pic}
-              onChange={set("user_pic")}
-            />
-          </label>
+          <PicField
+            value={form.user_pic}
+            employeeId={employeeId}
+            onChange={(text, id) => {
+              setForm((f) => ({ ...f, user_pic: text }));
+              setEmployeeId(id);
+            }}
+          />
 
           <label className="form-field">
             Tanggal beli

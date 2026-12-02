@@ -792,3 +792,17 @@ body {
 .form-sub { color: var(--muted); margin: 0; }
 .form-success .form-actions { justify-content: center; }
 @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+.pic-field { position: relative; }
+.pic-hint { font-size: 12px; color: #15803d; }
+.pic-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; max-height: 220px; overflow: auto; }
+.pic-list button { display: flex; flex-direction: column; width: 100%; text-align: left; padding: 6px 8px; border: 0; background: none; color: var(--fg); font-size: 14px; cursor: pointer; border-radius: 6px; }
+.pic-list button:hover { background: var(--bg); }
+.pic-list button span { font-size: 12px; color: var(--muted); }
+
+.pic-field { position: relative; }
+.pic-hint { font-size: 12px; color: #15803d; }
+.pic-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; max-height: 220px; overflow: auto; }
+.pic-list button { display: flex; flex-direction: column; width: 100%; text-align: left; padding: 6px 8px; border: 0; background: none; color: var(--fg); font-size: 14px; cursor: pointer; border-radius: 6px; }
+.pic-list button:hover { background: var(--bg); }
+.pic-list button span { font-size: 12px; color: var(--muted); }
