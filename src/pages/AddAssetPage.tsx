@@ -37,7 +37,7 @@ export default function AddAssetPage() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ code: string; name: string } | null>(
+  const [created, setCreated] = useState<{ code: string; name: string; serial: string | null; location: string | null } | null>(
     null,
   );
   const [showLabel, setShowLabel] = useState(false);
@@ -90,7 +90,7 @@ export default function AddAssetPage() {
     setSaving(true);
     try {
       const res = await createAsset(payload);
-      setCreated({ code: res.asset_code, name: payload.asset_name });
+      setCreated({ code: res.asset_code, name: payload.asset_name, serial: payload.serial_number ?? null, location: payload.location });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Gagal menyimpan aset");
     } finally {
@@ -153,6 +153,8 @@ export default function AddAssetPage() {
           <LabelModal
             code={created.code}
             name={created.name}
+            serial={created.serial}
+            location={created.location}
             onClose={() => setShowLabel(false)}
           />
         )}

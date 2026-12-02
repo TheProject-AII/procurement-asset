@@ -4,11 +4,14 @@ import { isBluetoothSupported, printLabel } from "../lib/niimbot";
 
 interface Props {
   code: string;
-  name: string;
+  serial?: string | null;
+  // name dan location dikirim oleh pemanggil tetapi tidak dipakai di label
+  name?: string;
+  location?: string | null;
   onClose: () => void;
 }
 
-export default function LabelModal({ code, name, onClose }: Props) {
+export default function LabelModal({ code, serial, onClose }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [copies, setCopies] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -16,8 +19,8 @@ export default function LabelModal({ code, name, onClose }: Props) {
   const supported = isBluetoothSupported();
 
   useEffect(() => {
-    if (ref.current) drawLabel(ref.current, { code, name });
-  }, [code, name]);
+    if (ref.current) drawLabel(ref.current, { code, serial });
+  }, [code, serial]);
 
   async function handlePrint() {
     if (!ref.current) return;
@@ -38,7 +41,7 @@ export default function LabelModal({ code, name, onClose }: Props) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>Label aset</h3>
         <canvas ref={ref} className="label-canvas" />
-        <p className="modal-note">40 x 12 mm</p>
+        <p className="modal-note">Label 30 x 15 mm (area cetak 30 x 12 mm)</p>
 
         <label className="modal-copies">
           Jumlah salinan

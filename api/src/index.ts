@@ -6,6 +6,7 @@ import { pool } from "./db.js";
 import { requireAuth } from "./auth.js";
 import { authRouter } from "./routes/auth.js";
 import { assetsRouter } from "./routes/assets.js";
+import { publicAssetsRouter } from "./routes/publicAssets.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 
 const app = express();
@@ -29,6 +30,7 @@ app.use("/api", (_req, res, next) => {
   next();
 });
 app.use("/api/auth", authRouter);
+app.use("/api/public", publicAssetsRouter);
 app.use("/api/assets", requireAuth, assetsRouter);
 app.use("/api/dashboard", requireAuth, dashboardRouter);
 
