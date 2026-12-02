@@ -23,6 +23,7 @@ const createAssetSchema = z.object({
   model: z.string().max(100).optional(),
   serial_number: z.string().max(100).optional(),
   user_pic: z.string().max(100).optional(),
+  employee_id: z.number().int().positive().optional(),
   purchase_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -65,6 +66,20 @@ assetsRouter.post("/", async (req, res) => {
       "SELECT id FROM locations WHERE name = ?",
       [d.location],
     );
+    let picName: string | null = d.user_pic ?? null;
+    let employeeId: number | null = null;
+    if (d.employee_id !== undefined) {
+      const [emp] = await conn.query<RowDataPacket[]>(
+        "SELECT id, name FROM employees WHERE id = ?",
+        [d.employee_id],
+      );
+      if (!emp[0]) {
+        res.status(422).json({ error: "Karyawan tidak ditemukan" });
+        return;
+      }
+      employeeId = emp[0].id as number;
+      picName = emp[0].name as string;
+    }
     if (!ent[0] || !cat[0] || !div[0] || !loc[0]) {
       res.status(422).json({
         error: "entity, category, division, atau location tidak dikenal",
@@ -77,9 +92,9 @@ assetsRouter.post("/", async (req, res) => {
     await conn.query(
       `INSERT INTO assets
         (asset_code, legacy_asset_id, entity_id, category_id, division_id, location_id,
-         asset_name, brand, model, serial_number, user_pic, purchase_date, purchase_price,
+         asset_name, brand, model, serial_number, user_pic, employee_id, purchase_date, purchase_price,
          useful_life_years, status, asset_condition, remarks)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         assetCode,
         d.legacy_asset_id ?? null,
@@ -91,7 +106,8 @@ assetsRouter.post("/", async (req, res) => {
         d.brand ?? null,
         d.model ?? null,
         d.serial_number ?? null,
-        d.user_pic ?? null,
+        picName,
+        employeeId,
         d.purchase_date ?? null,
         d.purchase_price ?? null,
         d.useful_life_years ?? cat[0].default_useful_life_years,
@@ -111,6 +127,42 @@ assetsRouter.post("/", async (req, res) => {
   }
 });
 
+assetsRouter.get("/employees", async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  try {
+    const like = `%${q}%`;
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT id, nik, name, department, position FROM employees
+       WHERE is_active = 1 AND (? = '' OR name LIKE ? OR nik LIKE ? OR email LIKE ?)
+       ORDER BY name LIMIT 20`,
+      [q, like, like, like],
+    );
+    res.json({ data: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuat daftar karyawan" });
+  }
+});
+assetsRouter.get("/master", async (_req, res) => {
+  try {
+    const [entities] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM entities ORDER BY code",
+    );
+    const [categories] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM categories ORDER BY code",
+    );
+    const [divisions] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM divisions ORDER BY code",
+    );
+    const [locations] = await pool.query<RowDataPacket[]>(
+      "SELECT * FROM locations ORDER BY name",
+    );
+    res.json({ entities, categories, divisions, locations });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuat data master" });
+  }
+});
 const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
