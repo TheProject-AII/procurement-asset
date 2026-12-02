@@ -36,10 +36,7 @@ export default function AssetsPage() {
     data: Paginated<AssetListItem>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [labelAsset, setLabelAsset] = useState<{
-    code: string;
-    name: string;
-  } | null>(null);
+  const [labelAsset, setLabelAsset] = useState<{ code: string; name: string; serial: string | null; location: string | null } | null>(null);
 
   // Pencarian dikirim 300 ms setelah berhenti mengetik
   useEffect(() => {
@@ -197,7 +194,7 @@ export default function AssetsPage() {
                     type="button"
                     className="btn-label"
                     onClick={() =>
-                      setLabelAsset({ code: a.asset_code, name: a.asset_name })
+                      setLabelAsset({ code: a.asset_code, name: a.asset_name, serial: a.serial_number, location: a.location })
                     }
                   >
                     Print
@@ -215,7 +212,8 @@ export default function AssetsPage() {
         {labelAsset && (
           <LabelModal
             code={labelAsset.code}
-            name={labelAsset.name}
+            name={labelAsset.name} serial={labelAsset.serial}
+        location={labelAsset.location}
             onClose={() => setLabelAsset(null)}
           />
         )}
