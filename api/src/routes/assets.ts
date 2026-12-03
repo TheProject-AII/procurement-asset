@@ -3,6 +3,16 @@ import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { pool } from "../db.js";
 import { nextAssetCode, type Ref } from "../assetCodeService.js";
+import express from "express";
+import {
+  deletePhoto,
+  getPhoto,
+  isPhotoSlot,
+  isPhotoStorageConfigured,
+  MAX_PHOTO_BYTES,
+  photoKey,
+  putPhoto,
+} from "../photoStorage.js";
 import { isValidAssetCode } from "../lib/assetCode.js";
 
 export const assetsRouter = Router();
@@ -88,15 +98,29 @@ assetsRouter.post("/", async (req, res) => {
     }
 
     await conn.beginTransaction();
-    const assetCode = await nextAssetCode(conn, ent[0] as Ref, cat[0] as Ref);
+    if (d.brand) void rememberBrand(d.brand);
+    const purchaseParts = d.purchase_date
+      ? d.purchase_date.split("-").map(Number)
+      : null;
+    const provisional = purchaseParts === null;
+    const codeDate = purchaseParts
+      ? new Date(purchaseParts[0], purchaseParts[1] - 1, 1)
+      : new Date();
+    const assetCode = await nextAssetCode(
+      conn,
+      ent[0] as Ref,
+      cat[0] as Ref,
+      codeDate,
+    );
     await conn.query(
       `INSERT INTO assets
-        (asset_code, legacy_asset_id, entity_id, category_id, division_id, location_id,
+        (asset_code, code_provisional, legacy_asset_id, entity_id, category_id, division_id, location_id,
          asset_name, brand, model, serial_number, user_pic, employee_id, purchase_date, purchase_price,
          useful_life_years, status, asset_condition, remarks)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         assetCode,
+        provisional ? 1 : 0,
         d.legacy_asset_id ?? null,
         ent[0].id,
         cat[0].id,
@@ -117,7 +141,7 @@ assetsRouter.post("/", async (req, res) => {
       ],
     );
     await conn.commit();
-    res.status(201).json({ asset_code: assetCode });
+    res.status(201).json({ asset_code: assetCode, code_provisional: provisional });
   } catch (err) {
     await conn.rollback().catch(() => {});
     console.error(err);
@@ -157,7 +181,16 @@ assetsRouter.get("/master", async (_req, res) => {
     const [locations] = await pool.query<RowDataPacket[]>(
       "SELECT * FROM locations ORDER BY name",
     );
-    res.json({ entities, categories, divisions, locations });
+    const [brandRows] = await pool.query<RowDataPacket[]>(
+      "SELECT name FROM brands ORDER BY name",
+    );
+    res.json({
+      entities,
+      categories,
+      divisions,
+      locations,
+      brands: brandRows.map((b) => b.name as string),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal memuat data master" });
@@ -265,7 +298,7 @@ assetsRouter.get("/", async (req, res) => {
   const total = Number(countRows[0].total);
 
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT a.asset_code, a.legacy_asset_id, a.asset_name,
+    `SELECT a.asset_code, a.code_provisional, a.legacy_asset_id, a.asset_name,
             e.code AS entity, c.code AS category, c.name AS category_name,
             d.code AS division, l.name AS location,
             a.serial_number, a.user_pic, a.purchase_date, a.purchase_price, a.useful_life_years,
@@ -289,6 +322,276 @@ assetsRouter.get("/", async (req, res) => {
   });
 });
 
+async function findAssetId(code: string): Promise<number | null> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT id FROM assets WHERE asset_code = ?",
+    [code],
+  );
+  return rows.length > 0 ? Number(rows[0].id) : null;
+}
+
+const photoBody = express.raw({ type: "image/jpeg", limit: MAX_PHOTO_BYTES });
+
+assetsRouter.get("/:code/photos", async (req, res) => {
+  const code = req.params.code.toUpperCase();
+  if (!isValidAssetCode(code)) {
+    res.status(400).json({ error: "Format kode aset tidak valid" });
+    return;
+  }
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT p.slot, p.size_bytes, UNIX_TIMESTAMP(p.updated_at) AS version
+       FROM asset_photos p
+       JOIN assets a ON a.id = p.asset_id
+      WHERE a.asset_code = ?`,
+    [code],
+  );
+  res.json({
+    configured: isPhotoStorageConfigured(),
+    photos: rows.map((r) => ({
+      slot: r.slot as string,
+      size_bytes: Number(r.size_bytes),
+      version: Number(r.version),
+    })),
+  });
+});
+
+assetsRouter.put("/:code/photos/:slot", photoBody, async (req, res) => {
+  const code = req.params.code.toUpperCase();
+  const slot = req.params.slot;
+  if (!isValidAssetCode(code) || !isPhotoSlot(slot)) {
+    res.status(400).json({ error: "Kode aset atau slot foto tidak valid" });
+    return;
+  }
+  if (!isPhotoStorageConfigured()) {
+    res.status(503).json({ error: "Penyimpanan foto belum dikonfigurasi" });
+    return;
+  }
+  const body: unknown = req.body;
+  if (
+    !Buffer.isBuffer(body) ||
+    body.length < 4 ||
+    body[0] !== 0xff ||
+    body[1] !== 0xd8 ||
+    body[2] !== 0xff
+  ) {
+    res.status(400).json({ error: "Foto harus berformat JPEG" });
+    return;
+  }
+  const id = await findAssetId(code);
+  if (id === null) {
+    res.status(404).json({ error: "Aset tidak ditemukan" });
+    return;
+  }
+  const key = photoKey(id, slot);
+  try {
+    await putPhoto(key, body, "image/jpeg");
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: "Gagal mengunggah ke penyimpanan foto" });
+    return;
+  }
+  await pool.query(
+    `INSERT INTO asset_photos (asset_id, slot, object_key, content_type, size_bytes)
+     VALUES (?, ?, ?, 'image/jpeg', ?)
+     ON DUPLICATE KEY UPDATE object_key = VALUES(object_key),
+       size_bytes = VALUES(size_bytes), updated_at = CURRENT_TIMESTAMP`,
+    [id, slot, key, body.length],
+  );
+  res.json({ slot, size_bytes: body.length });
+});
+
+assetsRouter.get("/:code/photos/:slot", async (req, res) => {
+  const code = req.params.code.toUpperCase();
+  const slot = req.params.slot;
+  if (!isValidAssetCode(code) || !isPhotoSlot(slot)) {
+    res.status(400).json({ error: "Kode aset atau slot foto tidak valid" });
+    return;
+  }
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT p.object_key FROM asset_photos p
+       JOIN assets a ON a.id = p.asset_id
+      WHERE a.asset_code = ? AND p.slot = ?`,
+    [code, slot],
+  );
+  if (rows.length === 0) {
+    res.status(404).json({ error: "Foto belum ada" });
+    return;
+  }
+  if (!isPhotoStorageConfigured()) {
+    res.status(503).json({ error: "Penyimpanan foto belum dikonfigurasi" });
+    return;
+  }
+  const obj = await getPhoto(rows[0].object_key as string);
+  if (!obj) {
+    res.status(404).json({ error: "File foto tidak ditemukan" });
+    return;
+  }
+  res.setHeader("Content-Type", obj.contentType);
+  if (obj.length !== undefined) {
+    res.setHeader("Content-Length", String(obj.length));
+  }
+  res.setHeader("Cache-Control", "private, max-age=300");
+  obj.stream.on("error", () => res.destroy());
+  obj.stream.pipe(res);
+});
+
+assetsRouter.delete("/:code/photos/:slot", async (req, res) => {
+  const code = req.params.code.toUpperCase();
+  const slot = req.params.slot;
+  if (!isValidAssetCode(code) || !isPhotoSlot(slot)) {
+    res.status(400).json({ error: "Kode aset atau slot foto tidak valid" });
+    return;
+  }
+  if (!isPhotoStorageConfigured()) {
+    res.status(503).json({ error: "Penyimpanan foto belum dikonfigurasi" });
+    return;
+  }
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT p.asset_id, p.object_key FROM asset_photos p
+       JOIN assets a ON a.id = p.asset_id
+      WHERE a.asset_code = ? AND p.slot = ?`,
+    [code, slot],
+  );
+  if (rows.length === 0) {
+    res.status(404).json({ error: "Foto belum ada" });
+    return;
+  }
+  try {
+    await deletePhoto(rows[0].object_key as string);
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: "Gagal menghapus dari penyimpanan foto" });
+    return;
+  }
+  await pool.query(
+    "DELETE FROM asset_photos WHERE asset_id = ? AND slot = ?",
+    [rows[0].asset_id, slot],
+  );
+  res.json({ ok: true });
+});
+async function rememberBrand(name: string): Promise<void> {
+  const n = name.trim();
+  if (!n) return;
+  try {
+    await pool.query("INSERT IGNORE INTO brands (name) VALUES (?)", [
+      n.slice(0, 100),
+    ]);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+const updateAssetSchema = z.object({
+  asset_name: z.string().min(1).max(255).optional(),
+  brand: z.string().max(100).nullable().optional(),
+  model: z.string().max(100).nullable().optional(),
+  serial_number: z.string().max(100).nullable().optional(),
+  user_pic: z.string().max(100).nullable().optional(),
+  employee_id: z.number().int().positive().nullable().optional(),
+  purchase_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
+  purchase_price: z.number().nonnegative().nullable().optional(),
+  useful_life_years: z.number().int().min(1).max(50).optional(),
+  status: z.enum(["Active", "Repair", "Borrowed", "Disposed", "Lost"]).optional(),
+  asset_condition: z.enum(["Excellent", "Good", "Fair", "Damaged"]).optional(),
+  remarks: z.string().max(2000).nullable().optional(),
+});
+
+assetsRouter.patch("/:code", async (req, res) => {
+  const code = req.params.code.toUpperCase();
+  if (!isValidAssetCode(code)) {
+    res.status(400).json({ error: "Format kode aset tidak valid" });
+    return;
+  }
+  const parsed = updateAssetSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Data tidak valid", details: parsed.error.issues });
+    return;
+  }
+  const d = parsed.data;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query<RowDataPacket[]>(
+      `SELECT a.id, a.code_provisional, a.entity_id, a.category_id,
+              e.code AS ent_code, c.code AS cat_code
+         FROM assets a
+         JOIN entities e ON e.id = a.entity_id
+         JOIN categories c ON c.id = a.category_id
+        WHERE a.asset_code = ?
+        FOR UPDATE`,
+      [code],
+    );
+    if (rows.length === 0) {
+      await conn.rollback();
+      res.status(404).json({ error: "Aset tidak ditemukan" });
+      return;
+    }
+    const row = rows[0];
+    const fields: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(d)) {
+      if (value !== undefined) fields[key] = value;
+    }
+
+    if (typeof d.employee_id === "number") {
+      const [emp] = await conn.query<RowDataPacket[]>(
+        "SELECT name FROM employees WHERE id = ?",
+        [d.employee_id],
+      );
+      if (emp.length === 0) {
+        await conn.rollback();
+        res.status(400).json({ error: "Karyawan tidak ditemukan" });
+        return;
+      }
+      fields.user_pic = emp[0].name;
+    }
+
+    const provisional = Number(row.code_provisional) === 1;
+    let newCode = code;
+    if (d.purchase_date === null && !provisional) {
+      await conn.rollback();
+      res.status(400).json({ error: "Tanggal beli tidak boleh dikosongkan" });
+      return;
+    }
+    if (provisional && typeof d.purchase_date === "string") {
+      const [y, m] = d.purchase_date.split("-").map(Number);
+      newCode = await nextAssetCode(
+        conn,
+        { id: row.entity_id, code: row.ent_code },
+        { id: row.category_id, code: row.cat_code },
+        new Date(y, m - 1, 1),
+      );
+      fields.asset_code = newCode;
+      fields.code_provisional = 0;
+    }
+
+    if (typeof d.brand === "string") void rememberBrand(d.brand);
+    const keys = Object.keys(fields);
+    if (keys.length === 0) {
+      await conn.rollback();
+      res.status(400).json({ error: "Tidak ada perubahan" });
+      return;
+    }
+    await conn.query(
+      `UPDATE assets SET ${keys.map((k) => k + " = ?").join(", ")} WHERE id = ?`,
+      [...keys.map((k) => fields[k]), row.id],
+    );
+    await conn.commit();
+    res.json({
+      asset_code: newCode,
+      code_changed: newCode !== code,
+    });
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan perubahan" });
+  } finally {
+    conn.release();
+  }
+});
 assetsRouter.get("/:code", async (req, res) => {
   const code = req.params.code.toUpperCase();
   if (!isValidAssetCode(code)) {
@@ -297,7 +600,7 @@ assetsRouter.get("/:code", async (req, res) => {
   }
 
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT a.asset_code, a.legacy_asset_id, a.asset_name, a.brand, a.model, a.serial_number,
+    `SELECT a.asset_code, a.code_provisional, a.legacy_asset_id, a.asset_name, a.brand, a.model, a.serial_number,
             e.code AS entity, c.code AS category, c.name AS category_name,
             d.code AS division, l.name AS location, a.user_pic,
             a.purchase_date, a.purchase_price, a.useful_life_years,

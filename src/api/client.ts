@@ -41,3 +41,6 @@ async function request<T>(
 export const apiGet = <T>(path: string) => request<T>(path, "GET");
 export const apiPost = <T>(path: string, body?: unknown) =>
   request<T>(path, "POST", body);
+
+export const apiPatch = <T>(path: string, body?: unknown) =>
+  request<T>(path, "PATCH", body);

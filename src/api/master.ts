@@ -5,6 +5,7 @@ export interface MasterData {
   categories: { code: string; name: string; default_useful_life_years: number }[];
   divisions: { code: string; name: string }[];
   locations: { name: string }[];
+  brands: string[];
 }
 
 export interface NewAsset {

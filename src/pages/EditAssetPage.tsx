@@ -1,0 +1,291 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ApiError } from "../api/client";
+import { getAssetDetail, updateAsset } from "../api/edit";
+import type { AssetDetail, UpdateAsset } from "../api/edit";
+import PicField from "../components/PicField";
+import PhotoSlots from "../components/PhotoSlots";
+import { getMaster } from "../api/master";
+
+const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
+const CONDITIONS = ["Excellent", "Good", "Fair", "Damaged"];
+
+interface FormState {
+  asset_name: string;
+  brand: string;
+  model: string;
+  serial_number: string;
+  purchase_date: string;
+  purchase_price: string;
+  useful_life_years: string;
+  status: string;
+  asset_condition: string;
+  remarks: string;
+}
+
+export default function EditAssetPage() {
+  const { code = "" } = useParams();
+  const [detail, setDetail] = useState<AssetDetail | null>(null);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [pic, setPic] = useState("");
+  const [employeeId, setEmployeeId] = useState<number | null>(null);
+  const [picDirty, setPicDirty] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [brands, setBrands] = useState<string[]>([]);
+  const [done, setDone] = useState<{ code: string; changed: boolean } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    getAssetDetail(code)
+      .then((d) => {
+        setDetail(d);
+        setPic(d.user_pic ?? "");
+        setForm({
+          asset_name: d.asset_name,
+          brand: d.brand ?? "",
+          model: d.model ?? "",
+          serial_number: d.serial_number ?? "",
+          purchase_date: d.purchase_date ?? "",
+          purchase_price:
+            d.purchase_price === null ? "" : String(Number(d.purchase_price)),
+          useful_life_years: String(d.useful_life_years),
+          status: d.status,
+          asset_condition: d.asset_condition,
+          remarks: d.remarks ?? "",
+        });
+      })
+      .catch((err) =>
+        setLoadError(
+          err instanceof ApiError ? err.message : "Gagal memuat aset",
+        ),
+      );
+  }, [code]);
+
+  useEffect(() => {
+    getMaster()
+      .then((m) => setBrands(m.brands))
+      .catch(() => setBrands([]));
+  }, []);
+
+  function set<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((f) => (f ? { ...f, [key]: value } : f));
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!form || !detail) return;
+    setSaving(true);
+    setError(null);
+    const body: UpdateAsset = {
+      asset_name: form.asset_name.trim(),
+      brand: form.brand.trim() || null,
+      model: form.model.trim() || null,
+      serial_number: form.serial_number.trim() || null,
+      purchase_price:
+        form.purchase_price === "" ? null : Number(form.purchase_price),
+      useful_life_years: Number(form.useful_life_years),
+      status: form.status,
+      asset_condition: form.asset_condition,
+      remarks: form.remarks.trim() || null,
+    };
+    if (form.purchase_date !== "") {
+      body.purchase_date = form.purchase_date;
+    } else if (detail.purchase_date) {
+      body.purchase_date = null;
+    }
+    if (picDirty) {
+      body.user_pic = pic.trim() || null;
+      body.employee_id = employeeId;
+    }
+    try {
+      const res = await updateAsset(detail.asset_code, body);
+      setDone({ code: res.asset_code, changed: res.code_changed });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Gagal menyimpan");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loadError) {
+    return (
+      <div className="page">
+        <h1>Edit Aset</h1>
+        <p className="form-warn">{loadError}</p>
+        <Link to="/aset">Kembali ke Data Aset</Link>
+      </div>
+    );
+  }
+  if (!detail || !form) {
+    return (
+      <div className="page">
+        <h1>Edit Aset</h1>
+        <p>Memuat...</p>
+      </div>
+    );
+  }
+  if (done) {
+    return (
+      <div className="page">
+        <h1>Edit Aset</h1>
+        <div className="form-card form-success">
+          <p>Perubahan tersimpan.</p>
+          <p className="form-code">{done.code}</p>
+          {done.changed && (
+            <p className="form-sub">
+              Kode aset berganti otomatis dari tanggal beli.
+            </p>
+          )}
+          <div className="form-actions">
+            <Link to="/aset">Kembali ke Data Aset</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const provisional = Number(detail.code_provisional) === 1;
+
+  return (
+    <div className="page">
+      <h1>Edit Aset</h1>
+      <form className="form-card" onSubmit={onSubmit}>
+        <p className="form-code">{detail.asset_code}</p>
+        <p className="form-sub">
+          {detail.entity} / {detail.category_name} / {detail.division} /{" "}
+          {detail.location}
+        </p>
+        {provisional && (
+          <p className="form-warn">
+            Kode ini masih sementara. Isi tanggal beli, lalu kode berganti
+            otomatis dan label bisa dicetak.
+          </p>
+        )}
+        {error && <p className="form-warn">{error}</p>}
+
+        <label className="form-field">
+          <span>Nama aset</span>
+          <input
+            required
+            maxLength={255}
+            value={form.asset_name}
+            onChange={(e) => set("asset_name", e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          <span>Brand</span>
+          <input
+            maxLength={100}
+            value={form.brand}
+            list="brand-options"
+            onChange={(e) => set("brand", e.target.value)}
+          />
+          <datalist id="brand-options">
+            {brands.map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
+        </label>
+        <label className="form-field">
+          <span>Model</span>
+          <input
+            maxLength={100}
+            value={form.model}
+            onChange={(e) => set("model", e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          <span>Serial number</span>
+          <input
+            maxLength={100}
+            value={form.serial_number}
+            onChange={(e) => set("serial_number", e.target.value)}
+          />
+        </label>
+        <PicField
+          value={pic}
+          employeeId={employeeId}
+          onChange={(text, id) => {
+            setPic(text);
+            setEmployeeId(id);
+            setPicDirty(true);
+          }}
+        />
+        <label className="form-field">
+          <span>Tanggal beli</span>
+          <input
+            type="date"
+            value={form.purchase_date}
+            onChange={(e) => set("purchase_date", e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          <span>Harga beli</span>
+          <input
+            type="number"
+            min={0}
+            value={form.purchase_price}
+            onChange={(e) => set("purchase_price", e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          <span>Umur manfaat (tahun)</span>
+          <input
+            type="number"
+            min={1}
+            max={50}
+            required
+            value={form.useful_life_years}
+            onChange={(e) => set("useful_life_years", e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          <span>Status</span>
+          <select
+            value={form.status}
+            onChange={(e) => set("status", e.target.value)}
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="form-field">
+          <span>Kondisi</span>
+          <select
+            value={form.asset_condition}
+            onChange={(e) => set("asset_condition", e.target.value)}
+          >
+            {CONDITIONS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="form-field">
+          <span>Catatan</span>
+          <textarea
+            maxLength={2000}
+            value={form.remarks}
+            onChange={(e) => set("remarks", e.target.value)}
+          />
+        </label>
+
+        <div className="form-actions">
+          <button type="submit" disabled={saving}>
+            {saving ? "Menyimpan..." : "Simpan"}
+          </button>
+          <Link to="/aset">Batal</Link>
+        </div>
+      </form>
+      <PhotoSlots code={detail.asset_code} />
+    </div>
+  );
+}

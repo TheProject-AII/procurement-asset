@@ -26,6 +26,7 @@ export type AssetCondition = "Excellent" | "Good" | "Fair" | "Damaged";
 
 export interface AssetListItem {
   asset_code: string;
+  code_provisional: number;
   legacy_asset_id: string | null;
   asset_name: string;
   serial_number: string | null;

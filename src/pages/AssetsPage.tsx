@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getAssets } from "../api/assets";
 import LabelModal from "../components/LabelModal";
+import { Link } from "react-router-dom";
 import type { AssetListItem, AssetSortKey, Paginated } from "../types/api";
 
 const LIMIT = 20;
@@ -36,6 +37,7 @@ export default function AssetsPage() {
     data: Paginated<AssetListItem>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [labelAsset, setLabelAsset] = useState<{ code: string; name: string; serial: string | null; location: string | null } | null>(null);
 
   // Pencarian dikirim 300 ms setelah berhenti mengetik
@@ -192,13 +194,23 @@ export default function AssetsPage() {
                 <td>
                   <button
                     type="button"
-                    className="btn-label"
+                    className={a.purchase_date ? "btn-label" : "btn-label btn-label-locked"}
                     onClick={() =>
-                      setLabelAsset({ code: a.asset_code, name: a.asset_name, serial: a.serial_number, location: a.location })
+                      {
+                      if (!a.purchase_date) {
+                        setNotice("Lengkapi data dulu: tanggal beli " + a.asset_code + " belum diisi, label belum bisa dicetak.");
+                        setTimeout(() => setNotice(null), 5000);
+                        return;
+                      }
+                      setLabelAsset({ code: a.asset_code, name: a.asset_name, serial: a.serial_number, location: a.location });
+                    }
                     }
                   >
                     Print
                   </button>
+                  <Link className="btn-label" to={"/aset/" + a.asset_code + "/edit"}>
+                    Edit
+                  </Link>
                 </td>
               </tr>
             ))}
@@ -209,6 +221,7 @@ export default function AssetsPage() {
             )}
           </tbody>
         </table>
+        {notice && <div className="toast-warn" role="alert">{notice}</div>}
         {labelAsset && (
           <LabelModal
             code={labelAsset.code}
