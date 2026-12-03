@@ -37,10 +37,11 @@ export default function AddAssetPage() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ code: string; name: string; serial: string | null; location: string | null } | null>(
+  const [created, setCreated] = useState<{ code: string; name: string; serial: string | null; location: string | null; hasDate: boolean } | null>(
     null,
   );
   const [showLabel, setShowLabel] = useState(false);
+  const [labelNotice, setLabelNotice] = useState(false);
   const [employeeId, setEmployeeId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -90,7 +91,7 @@ export default function AddAssetPage() {
     setSaving(true);
     try {
       const res = await createAsset(payload);
-      setCreated({ code: res.asset_code, name: payload.asset_name, serial: payload.serial_number ?? null, location: payload.location });
+      setCreated({ code: res.asset_code, name: payload.asset_name, serial: payload.serial_number ?? null, location: payload.location, hasDate: !!payload.purchase_date });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Gagal menyimpan aset");
     } finally {
@@ -109,6 +110,7 @@ export default function AddAssetPage() {
     setCreated(null);
     setEmployeeId(null);
     setShowLabel(false);
+    setLabelNotice(false);
   }
 
   if (loadError) {
@@ -136,11 +138,12 @@ export default function AddAssetPage() {
           <p>Aset tersimpan dengan kode:</p>
           <p className="form-code">{created.code}</p>
           <p className="form-sub">{created.name}</p>
+          {labelNotice && <p className="form-warn">Lengkapi data dulu: tanggal beli belum diisi. Kode ini masih sementara dan akan berganti otomatis setelah tanggal beli dilengkapi, baru label bisa dicetak.</p>}
           <div className="form-actions">
             <button
               type="button"
               className="btn-print"
-              onClick={() => setShowLabel(true)}
+              onClick={() => { if (!created.hasDate) { setLabelNotice(true); return; } setShowLabel(true); }}
             >
               Cetak label
             </button>
@@ -234,8 +237,14 @@ export default function AddAssetPage() {
             <input
               maxLength={100}
               value={form.brand}
+              list="brand-options"
               onChange={set("brand")}
             />
+            <datalist id="brand-options">
+              {master.brands.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
           </label>
 
           <label className="form-field">

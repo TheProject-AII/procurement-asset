@@ -823,3 +823,28 @@ body {
 .pub-contact a { color: inherit; }
 .pub-muted { color: var(--muted); }
 .pub-error { color: #b91c1c; }
+
+.btn-label-locked { opacity: 0.5; cursor: not-allowed; }
+.toast-warn {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; max-width: 480px; padding: 10px 16px;
+  background: #fff4e5; color: #8a4b00; border: 1px solid #f0b36b;
+  border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); font-size: 14px;
+}
+.form-warn {
+  margin: 12px 0 0; padding: 10px 12px; background: #fff4e5; color: #8a4b00;
+  border: 1px solid #f0b36b; border-radius: 8px; font-size: 14px;
+}
+a.btn-label { margin-left: 6px; text-decoration: none; display: inline-block; }
+
+.photo-card { margin-top: 16px; }
+.photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.photo-slot { display: flex; flex-direction: column; gap: 6px; }
+.photo-label { font-weight: 600; font-size: 14px; }
+.photo-box {
+  aspect-ratio: 4 / 3; border: 1px dashed #c4c9d4; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: #8a91a0; font-size: 13px; overflow: hidden; background: #f6f7f9;
+}
+.photo-box img { width: 100%; height: 100%; object-fit: cover; }
+.photo-actions { display: flex; gap: 6px; }

@@ -5,6 +5,7 @@ import AppLayout from "./components/AppLayout";
 import DashboardPage from "./pages/DashboardPage";
 import AssetsPage from "./pages/AssetsPage";
 import AddAssetPage from "./pages/AddAssetPage";
+import EditAssetPage from "./pages/EditAssetPage";
 import LoginPage from "./pages/LoginPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
 
@@ -20,6 +21,7 @@ function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/aset" element={<AssetsPage />} />
               <Route path="/aset/baru" element={<AddAssetPage />} />
+              <Route path="/aset/:code/edit" element={<EditAssetPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
