@@ -10,6 +10,38 @@ import {
 } from "../api/photos";
 import type { PhotoInfo, Slot } from "../api/photos";
 
+function PickButton({
+  label,
+  camera,
+  disabled,
+  onFile,
+}: {
+  label: string;
+  camera: boolean;
+  disabled: boolean;
+  onFile: (file: File | undefined) => void;
+}) {
+  return (
+    <label
+      className={"btn-label photo-pick" + (disabled ? " btn-label-locked" : "")}
+    >
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        capture={camera ? "environment" : undefined}
+        hidden
+        disabled={disabled}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          onFile(file);
+        }}
+      />
+    </label>
+  );
+}
+
 export default function PhotoSlots({ code }: { code: string }) {
   const [photos, setPhotos] = useState<PhotoInfo[]>([]);
   const [configured, setConfigured] = useState(true);
@@ -74,6 +106,7 @@ export default function PhotoSlots({ code }: { code: string }) {
       <div className="photo-grid">
         {SLOTS.map((s) => {
           const p = photos.find((x) => x.slot === s.key);
+          const locked = busy !== null || !configured;
           return (
             <div key={s.key} className="photo-slot">
               <div className="photo-label">{s.label}</div>
@@ -88,29 +121,33 @@ export default function PhotoSlots({ code }: { code: string }) {
                 )}
               </div>
               <div className="photo-actions">
-                <label className="btn-label">
-                  {busy === s.key ? "Memproses..." : p ? "Ganti" : "Unggah"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    disabled={busy !== null || !configured}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      void onPick(s.key, file);
-                    }}
-                  />
-                </label>
-                {p && (
-                  <button
-                    type="button"
-                    className="btn-label"
-                    disabled={busy !== null}
-                    onClick={() => void onDelete(s.key)}
-                  >
-                    Hapus
-                  </button>
+                {busy === s.key ? (
+                  <span className="photo-busy">Memproses...</span>
+                ) : (
+                  <>
+                    <PickButton
+                      label="Kamera"
+                      camera
+                      disabled={locked}
+                      onFile={(f) => void onPick(s.key, f)}
+                    />
+                    <PickButton
+                      label="Galeri"
+                      camera={false}
+                      disabled={locked}
+                      onFile={(f) => void onPick(s.key, f)}
+                    />
+                    {p && (
+                      <button
+                        type="button"
+                        className="btn-label"
+                        disabled={busy !== null}
+                        onClick={() => void onDelete(s.key)}
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>

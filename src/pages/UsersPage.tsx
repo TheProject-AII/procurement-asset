@@ -211,7 +211,7 @@ export default function UsersPage() {
           <option value={50}>50 / halaman</option>
         </select>
         <button type="button" className="um-add" onClick={openModal}>
-          Tambah pengguna
+          Add User
         </button>
       </div>
 
@@ -317,7 +317,7 @@ export default function UsersPage() {
                           disabled={busy}
                           onClick={() => void doReset(u)}
                         >
-                          Simpan
+                          Save
                         </button>
                         <button
                           type="button"
@@ -327,7 +327,7 @@ export default function UsersPage() {
                             setResetPw("");
                           }}
                         >
-                          Batal
+                          Cancel
                         </button>
                       </span>
                     ) : (
@@ -383,7 +383,7 @@ export default function UsersPage() {
             aria-label="Tambah pengguna"
             onSubmit={onCreate}
           >
-            <h2>Tambah pengguna</h2>
+            <h2>Add User</h2>
             {formError && <p className="form-warn">{formError}</p>}
             <label className="form-field">
               <span>Email</span>
@@ -427,14 +427,12 @@ export default function UsersPage() {
                 maxLength={72}
                 autoComplete="new-password"
                 value={form.password}
-                onChange={(e) =>
-                  setForm({ ...form, password: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
             </label>
             <div className="form-actions">
               <button type="submit" disabled={saving}>
-                {saving ? "Menyimpan..." : "Tambah"}
+                {saving ? "Processing..." : "Save"}
               </button>
               <button
                 type="button"
@@ -442,7 +440,7 @@ export default function UsersPage() {
                 disabled={saving}
                 onClick={() => setModalOpen(false)}
               >
-                Batal
+                Cancel
               </button>
             </div>
           </form>
