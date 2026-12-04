@@ -23,6 +23,8 @@ interface FormState {
   status: string;
   asset_condition: string;
   remarks: string;
+  division: string;
+  location: string;
 }
 
 function changedFields(
@@ -45,6 +47,8 @@ function changedFields(
   if (f.status !== d.status) out.push("status");
   if (f.asset_condition !== d.asset_condition) out.push("asset_condition");
   if (f.remarks.trim() !== (d.remarks ?? "")) out.push("remarks");
+  if (f.division !== d.division) out.push("division");
+  if (f.location !== d.location) out.push("location");
   if (picDirty) out.push("user_pic");
   return out;
 }
@@ -65,6 +69,8 @@ export default function EditAssetPage({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [brands, setBrands] = useState<string[]>([]);
+  const [divisions, setDivisions] = useState<{ code: string; name: string }[]>([]);
+  const [locations, setLocations] = useState<{ name: string }[]>([]);
   const [done, setDone] = useState<{ code: string; changed: boolean } | null>(
     null,
   );
@@ -86,6 +92,8 @@ export default function EditAssetPage({
           status: d.status,
           asset_condition: d.asset_condition,
           remarks: d.remarks ?? "",
+          division: d.division,
+          location: d.location,
         });
       })
       .catch((err) =>
@@ -97,7 +105,11 @@ export default function EditAssetPage({
 
   useEffect(() => {
     getMaster()
-      .then((m) => setBrands(m.brands))
+      .then((m) => {
+        setBrands(m.brands);
+        setDivisions(m.divisions);
+        setLocations(m.locations);
+      })
       .catch(() => setBrands([]));
   }, []);
 
@@ -121,6 +133,8 @@ export default function EditAssetPage({
       status: form.status,
       asset_condition: form.asset_condition,
       remarks: form.remarks.trim() || null,
+      division: form.division,
+      location: form.location,
     };
     if (form.purchase_date !== "") {
       body.purchase_date = form.purchase_date;
@@ -197,8 +211,7 @@ export default function EditAssetPage({
       <form className="form-card" onSubmit={onSubmit}>
         <p className="form-code">{detail.asset_code}</p>
         <p className="form-sub">
-          {detail.entity} / {detail.category_name} / {detail.division} /{" "}
-          {detail.location}
+          {detail.entity} / {detail.category_name}
         </p>
         {provisional && (
           <p className="form-warn">
@@ -208,6 +221,38 @@ export default function EditAssetPage({
         )}
         {error && <p className="form-warn">{error}</p>}
 
+        <label className="form-field">
+          <span>Divisi</span>
+          <select
+            value={form.division}
+            onChange={(e) => set("division", e.target.value)}
+          >
+            {!divisions.some((x) => x.code === form.division) && (
+              <option value={form.division}>{form.division}</option>
+            )}
+            {divisions.map((x) => (
+              <option key={x.code} value={x.code}>
+                {x.code} - {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="form-field">
+          <span>Lokasi</span>
+          <select
+            value={form.location}
+            onChange={(e) => set("location", e.target.value)}
+          >
+            {!locations.some((x) => x.name === form.location) && (
+              <option value={form.location}>{form.location}</option>
+            )}
+            {locations.map((x) => (
+              <option key={x.name} value={x.name}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="form-field">
           <span>Nama aset</span>
           <input

@@ -33,6 +33,8 @@ export interface UpdateAsset {
   status?: string;
   asset_condition?: string;
   remarks?: string | null;
+  division?: string;
+  location?: string;
 }
 
 export async function getAssetDetail(code: string): Promise<AssetDetail> {
