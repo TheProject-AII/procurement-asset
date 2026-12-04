@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
+  LabelList,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -10,7 +11,7 @@ import {
 } from "recharts";
 import { getDashboardSummary } from "../api/dashboard";
 import { formatNumber, formatRupiahShort } from "../lib/format";
-import type { CountItem, DashboardSummary } from "../types/api";
+import type { CountItem, DashboardSummary, YearCost } from "../types/api";
 
 function Kpi({
   label,
@@ -48,7 +49,7 @@ function CountBarChart({
         <div
           style={{
             width: "100%",
-            height: Math.max(160, items.length * 40 + 40),
+            height: Math.max(140, items.length * 30 + 40),
           }}
         >
           <ResponsiveContainer>
@@ -73,7 +74,9 @@ function CountBarChart({
               <Bar
                 dataKey="total"
                 fill="var(--chart-1)"
-                radius={[0, 4, 4, 0]}
+                radius={[4, 4, 4, 4]}
+                barSize={10}
+                background={{ fill: "var(--border)", radius: 4 }}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -84,6 +87,53 @@ function CountBarChart({
 }
 
 
+function YearCostChart({ items }: { items: YearCost[] }) {
+  const data = items.map((i) => ({
+    label: String(i.year) + " (" + formatNumber(i.count) + " unit)",
+    total: i.total,
+  }));
+  return (
+    <section className="card">
+      <h2>Total biaya pengadaan per tahun</h2>
+      <p className="kpi-note">Semua status aset, per tahun tanggal beli.</p>
+      {data.length === 0 ? (
+        <p className="kpi-note">No data available.</p>
+      ) : (
+        <div style={{ width: "100%", height: 300 }}>
+          <ResponsiveContainer>
+            <BarChart data={data} margin={{ top: 24, right: 8, left: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: "var(--fg)", fontSize: 11 }}
+              />
+              <YAxis
+                width={64}
+                tickFormatter={(v) => formatRupiahShort(Number(v))}
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
+              />
+              <Tooltip
+                formatter={(v) => [
+                  formatRupiahShort(Number(v)),
+                  "Total biaya pengadaan",
+                ]}
+              />
+              <Bar dataKey="total" fill="var(--chart-1)" radius={[4, 4, 0, 0]}>
+                <LabelList
+                  dataKey="total"
+                  position="top"
+                  formatter={(v) => formatRupiahShort(Number(v))}
+                  fill="var(--fg)"
+                  fontSize={11}
+                />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </section>
+  );
+}
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +145,7 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <main className="page">
+    <main className="page dash-page">
       <h1>Dashboard Aset</h1>
       <p className="subtitle">
         Active assets (excluding those with a status of Disposed or Lost).
@@ -130,6 +180,7 @@ export default function DashboardPage() {
             <CountBarChart title="Aset per status" items={data.by_status} />
             <CountBarChart title="Aset per lokasi" items={data.by_location} />
             <CountBarChart title="Aset per divisi" items={data.by_division} />
+            <YearCostChart items={data.purchase_by_year} />
           </div>
           <h2 className="section-title">Total biaya pengadaan per divisi</h2>
           <div className="kpis">

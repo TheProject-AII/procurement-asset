@@ -937,3 +937,15 @@ a.btn-label { margin-left: 6px; text-decoration: none; display: inline-block; }
   .charts { grid-template-columns: 1fr; }
 }
 .section-title { margin: 28px 0 12px; font-size: 1.05rem; }
+/* ---------- Dashboard: lebar penuh, 5 grafik sebaris ---------- */
+.content > .dash-page { max-width: none; margin: 0; padding: 20px 24px; }
+.charts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1600px) {
+  .charts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .charts { grid-template-columns: 1fr; }
+}
