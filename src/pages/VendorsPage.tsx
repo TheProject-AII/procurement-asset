@@ -345,7 +345,7 @@ export default function VendorsPage() {
             {view.length === 0 && (
               <tr>
                 <td colSpan={COLUMNS.length + 1} className="um-empty">
-                  {loaded ? "Belum ada vendor yang cocok." : "Memuat..."}
+                  {loaded ? "No vendor data available yet" : "Load..."}
                 </td>
               </tr>
             )}

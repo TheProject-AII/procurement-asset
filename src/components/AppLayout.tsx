@@ -44,7 +44,7 @@ export default function AppLayout() {
   };
 
   const initial = (user?.name ?? "?").trim().charAt(0).toUpperCase();
-  const roleLabel = user?.role === "admin" ? "Administrator" : "Staff";
+  const roleLabel = user?.role === "admin" ? "Administrator" : user?.role === "so" ? "Petugas SO" : "Staff";
 
   return (
     <div className={"layout" + (navOpen ? " nav-open" : "")}>
@@ -56,14 +56,19 @@ export default function AppLayout() {
           </picture>
         </div>
         <nav className="menu" onClick={() => setNavOpen(false)}>
-          <div className="menu-group">Utama</div>
-          <NavLink to="/" end>
-            Dashboard
-          </NavLink>
-          <NavLink to="/aset" end>
-            Data Asset
-          </NavLink>
-          <NavLink to="/aset/baru">Add Asset</NavLink>
+          <div className="menu-group">Main</div>
+          {user?.role !== "so" && (
+            <>
+              <NavLink to="/" end>
+                Dashboard
+              </NavLink>
+              <NavLink to="/aset" end>
+                Data Asset
+              </NavLink>
+              <NavLink to="/aset/baru">Add Asset</NavLink>
+            </>
+          )}
+          <NavLink to="/opname">Stok Opname</NavLink>
           {user?.role === "admin" && (
             <>
               <div className="menu-group">Master</div>

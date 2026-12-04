@@ -256,7 +256,7 @@ export default function UsersPage() {
             {view.length === 0 && (
               <tr>
                 <td colSpan={COLUMNS.length + 1} className="um-empty">
-                  {loaded ? "Tidak ada pengguna yang cocok." : "Memuat..."}
+                  {loaded ? "No user data available yet" : "Loading..."}
                 </td>
               </tr>
             )}
@@ -281,6 +281,7 @@ export default function UsersPage() {
                     >
                       <option value="staff">Staff</option>
                       <option value="admin">Administrator</option>
+                <option value="so">Petugas SO</option>
                     </select>
                   </td>
                   <td>{u.is_active ? "Aktif" : "Nonaktif"}</td>
@@ -416,6 +417,7 @@ export default function UsersPage() {
               >
                 <option value="staff">Staff</option>
                 <option value="admin">Administrator</option>
+                <option value="so">Petugas SO</option>
               </select>
             </label>
             <label className="form-field">

@@ -9,5 +9,8 @@ export default function ProtectedRoute() {
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
+  if (user.role === "so" && !location.pathname.startsWith("/opname")) {
+    return <Navigate to="/opname" replace />;
+  }
   return <Outlet />;
 }

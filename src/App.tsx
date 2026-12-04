@@ -8,6 +8,7 @@ import AddAssetPage from "./pages/AddAssetPage";
 import EditAssetPage from "./pages/EditAssetPage";
 import UsersPage from "./pages/UsersPage";
 import VendorsPage from "./pages/VendorsPage";
+import OpnamePage from "./pages/OpnamePage";
 import LoginPage from "./pages/LoginPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
 
@@ -26,6 +27,8 @@ function App() {
               <Route path="/aset/:code/edit" element={<EditAssetPage />} />
               <Route path="/pengguna" element={<UsersPage />} />
               <Route path="/vendor" element={<VendorsPage />} />
+              <Route path="/opname" element={<OpnamePage />} />
+              <Route path="/opname/:code" element={<EditAssetPage opname />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
