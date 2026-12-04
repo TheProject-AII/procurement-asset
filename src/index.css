@@ -848,3 +848,92 @@ a.btn-label { margin-left: 6px; text-decoration: none; display: inline-block; }
 }
 .photo-box img { width: 100%; height: 100%; object-fit: cover; }
 .photo-actions { display: flex; gap: 6px; }
+.form-ok {
+  margin: 12px 0; padding: 10px 12px; background: #e8f6ec; color: #17602f;
+  border: 1px solid #8fcea4; border-radius: 8px; font-size: 14px;
+}
+.users-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+.users-table th, .users-table td {
+  padding: 8px 10px; text-align: left; border-bottom: 1px solid #e3e6ec; vertical-align: middle;
+}
+.users-table .btn-label { margin-right: 6px; margin-left: 0; }
+.user-off { opacity: 0.55; }
+.reset-inline { display: inline-flex; gap: 6px; align-items: center; }
+.reset-inline input { padding: 4px 8px; }
+.um-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.um-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+.um-search { flex: 1; min-width: 220px; max-width: 360px; padding: 8px 10px; }
+.um-size { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.um-sort { background: none; border: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+.um-empty { text-align: center; color: #8a91a0; padding: 20px 10px !important; }
+.um-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14px; flex-wrap: wrap; }
+.um-pager-btns { display: inline-flex; align-items: center; gap: 8px; }
+.um-backdrop {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.5);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.um-modal {
+  width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+  background: #fff; border-radius: 12px; padding: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.um-modal h2 { margin: 0 0 12px; }
+/* ---------- Responsif: sidebar jadi drawer di tablet/mobile ---------- */
+.nav-toggle { display: none; }
+.nav-backdrop { display: none; }
+
+@media (max-width: 900px) {
+  .layout { display: block; height: 100vh; height: 100dvh; overflow: hidden; }
+  .main { height: 100vh; height: 100dvh; }
+  .topbar { justify-content: space-between; padding: 0 12px; }
+  .nav-toggle {
+    display: inline-grid; place-items: center; width: 40px; height: 40px;
+    border: none; border-radius: 10px; background: none; color: var(--fg); cursor: pointer;
+  }
+  .nav-toggle:hover { background: var(--bg); }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+    width: 260px; max-width: 82vw; height: 100vh; height: 100dvh;
+    flex-direction: column; align-items: stretch; gap: 24px;
+    padding: 20px 12px; overflow-y: auto;
+    border-right: 1px solid var(--border); border-bottom: none;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
+  }
+  .brand img { width: 150px; }
+  .menu { flex-direction: column; overflow: visible; gap: 4px; }
+  .menu a { white-space: normal; }
+  .nav-backdrop {
+    position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, 0.5);
+  }
+  .layout.nav-open .nav-backdrop { display: block; }
+  .layout.nav-open .sidebar {
+    transform: none; visibility: visible;
+    transition: transform 0.22s ease;
+    box-shadow: 0 0 32px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none !important; }
+}
+/* ---------- Halaman Pengguna: ikut pola Data Aset ---------- */
+.assets-page .form-ok,
+.assets-page .error { flex: none; margin: 0 0 12px; }
+.toolbar .um-add {
+  padding: 8px 14px; border: none; border-radius: 8px;
+  background: #15803d; color: #fff; font: inherit; cursor: pointer;
+}
+.toolbar .um-add:hover { background: #166534; }
+.table .btn-label { margin-right: 6px; margin-left: 0; }
+.table td.um-empty { text-align: center; color: var(--muted); padding: 24px 10px; }
+/* ---------- Dashboard: grafik 4 kolom ---------- */
+.charts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.charts-one { margin-top: 16px; }
+@media (max-width: 1280px) {
+  .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .charts { grid-template-columns: 1fr; }
+}
+.section-title { margin: 28px 0 12px; font-size: 1.05rem; }
