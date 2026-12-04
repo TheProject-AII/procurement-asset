@@ -4,6 +4,12 @@ export interface CountItem {
   total: number;
 }
 
+export interface YearCost {
+  year: number;
+  total: number;
+  count: number;
+}
+
 export interface DashboardSummary {
   asset_count: number;
   valued_count: number;
@@ -15,6 +21,7 @@ export interface DashboardSummary {
   by_location: CountItem[];
   by_division: CountItem[];
   purchase_by_division: CountItem[];
+  purchase_by_year: YearCost[];
 }
 
 export type AssetStatus =

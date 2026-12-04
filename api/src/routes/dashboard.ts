@@ -11,7 +11,7 @@ const VALUED = "purchase_price IS NOT NULL AND purchase_date IS NOT NULL";
 const ACTIVE = "status NOT IN ('Disposed', 'Lost')";
 
 dashboardRouter.get("/summary", async (_req, res) => {
-  const [totals, byCategory, byStatus, byLocation, byDivision, byDivisionCost] =
+  const [totals, byCategory, byStatus, byLocation, byDivision, byDivisionCost, byYear] =
     await Promise.all([
       pool.query<RowDataPacket[]>(
         `SELECT COUNT(*) AS asset_count,
@@ -52,6 +52,11 @@ dashboardRouter.get("/summary", async (_req, res) => {
        WHERE a.${ACTIVE} AND a.${VALUED}
        GROUP BY d.id ORDER BY total DESC`,
       ),
+      pool.query<RowDataPacket[]>(
+        `SELECT YEAR(purchase_date) AS year, COALESCE(SUM(purchase_price), 0) AS total, COUNT(*) AS units
+       FROM assets WHERE ${VALUED}
+       GROUP BY YEAR(purchase_date) ORDER BY year`,
+      ),
     ]);
 
   const t = totals[0][0];
@@ -73,5 +78,10 @@ dashboardRouter.get("/summary", async (_req, res) => {
     by_location: rows(byLocation[0]),
     by_division: rows(byDivision[0]),
     purchase_by_division: rows(byDivisionCost[0]),
+    purchase_by_year: byYear[0].map((x) => ({
+      year: Number(x.year),
+      total: Number(x.total),
+      count: Number(x.units),
+    })),
   });
 });
