@@ -1129,3 +1129,10 @@ a.btn-label { margin-left: 6px; text-decoration: none; display: inline-block; }
   padding-top: 0;
   border-top: 0;
 }
+/* Stok opname */
+.opname-page { max-width: 520px; margin: 0 auto; }
+.opname-hint { color: var(--muted); font-size: 14px; margin: 4px 0 12px; }
+.opname-reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; min-height: 240px; }
+.opname-reader video { width: 100% !important; object-fit: cover; }
+.opname-manual { display: flex; gap: 8px; margin-top: 14px; }
+.opname-manual input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }

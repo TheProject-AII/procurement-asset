@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { getAssetDetail, updateAsset } from "../api/edit";
+import { recordOpname } from "../api/opname";
 import type { AssetDetail, UpdateAsset } from "../api/edit";
 import PicField from "../components/PicField";
 import PhotoSlots from "../components/PhotoSlots";
@@ -24,7 +25,36 @@ interface FormState {
   remarks: string;
 }
 
-export default function EditAssetPage() {
+function changedFields(
+  d: AssetDetail,
+  f: FormState,
+  picDirty: boolean,
+): string[] {
+  const out: string[] = [];
+  if (f.asset_name.trim() !== d.asset_name) out.push("asset_name");
+  if (f.brand.trim() !== (d.brand ?? "")) out.push("brand");
+  if (f.model.trim() !== (d.model ?? "")) out.push("model");
+  if (f.serial_number.trim() !== (d.serial_number ?? ""))
+    out.push("serial_number");
+  if (f.purchase_date !== (d.purchase_date ?? "")) out.push("purchase_date");
+  const price =
+    d.purchase_price === null ? "" : String(Number(d.purchase_price));
+  if (f.purchase_price !== price) out.push("purchase_price");
+  if (f.useful_life_years !== String(d.useful_life_years))
+    out.push("useful_life_years");
+  if (f.status !== d.status) out.push("status");
+  if (f.asset_condition !== d.asset_condition) out.push("asset_condition");
+  if (f.remarks.trim() !== (d.remarks ?? "")) out.push("remarks");
+  if (picDirty) out.push("user_pic");
+  return out;
+}
+
+export default function EditAssetPage({
+  opname = false,
+}: {
+  opname?: boolean;
+}) {
+  const navigate = useNavigate();
   const { code = "" } = useParams();
   const [detail, setDetail] = useState<AssetDetail | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -102,6 +132,17 @@ export default function EditAssetPage() {
       body.employee_id = employeeId;
     }
     try {
+      if (opname) {
+        const changed = changedFields(detail, form, picDirty);
+        let finalCode = detail.asset_code;
+        if (changed.length > 0) {
+          const upd = await updateAsset(detail.asset_code, body);
+          finalCode = upd.asset_code;
+        }
+        await recordOpname(finalCode, changed);
+        navigate("/opname", { replace: true, state: { saved: finalCode } });
+        return;
+      }
       const res = await updateAsset(detail.asset_code, body);
       setDone({ code: res.asset_code, changed: res.code_changed });
     } catch (err) {
@@ -114,16 +155,16 @@ export default function EditAssetPage() {
   if (loadError) {
     return (
       <div className="page">
-        <h1>Edit Aset</h1>
+        <h1>{opname ? "Stok Opname" : "Edit Aset"}</h1>
         <p className="form-warn">{loadError}</p>
-        <Link to="/aset">Kembali ke Data Aset</Link>
+        <Link to={opname ? "/opname" : "/aset"}>{opname ? "Kembali ke scan" : "Kembali ke Data Aset"}</Link>
       </div>
     );
   }
   if (!detail || !form) {
     return (
       <div className="page">
-        <h1>Edit Aset</h1>
+        <h1>{opname ? "Stok Opname" : "Edit Aset"}</h1>
         <p>Memuat...</p>
       </div>
     );
@@ -131,7 +172,7 @@ export default function EditAssetPage() {
   if (done) {
     return (
       <div className="page">
-        <h1>Edit Aset</h1>
+        <h1>{opname ? "Stok Opname" : "Edit Aset"}</h1>
         <div className="form-card form-success">
           <p>Perubahan tersimpan.</p>
           <p className="form-code">{done.code}</p>
@@ -141,7 +182,7 @@ export default function EditAssetPage() {
             </p>
           )}
           <div className="form-actions">
-            <Link to="/aset">Kembali ke Data Aset</Link>
+            <Link to={opname ? "/opname" : "/aset"}>{opname ? "Kembali ke scan" : "Kembali ke Data Aset"}</Link>
           </div>
         </div>
       </div>
@@ -152,7 +193,7 @@ export default function EditAssetPage() {
 
   return (
     <div className="page">
-      <h1>Edit Aset</h1>
+      <h1>{opname ? "Stok Opname" : "Edit Aset"}</h1>
       <form className="form-card" onSubmit={onSubmit}>
         <p className="form-code">{detail.asset_code}</p>
         <p className="form-sub">
@@ -280,9 +321,9 @@ export default function EditAssetPage() {
 
         <div className="form-actions">
           <button type="submit" disabled={saving}>
-            {saving ? "Processing..." : "Save"}
+            {saving ? "Processing..." : opname ? "Simpan dan scan berikutnya" : "Save"}
           </button>
-          <Link to="/aset">Cancel</Link>
+          <Link to={opname ? "/opname" : "/aset"}>{opname ? "Batal" : "Cancel"}</Link>
         </div>
       </form>
       <PhotoSlots code={detail.asset_code} />

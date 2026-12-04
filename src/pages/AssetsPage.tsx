@@ -38,7 +38,12 @@ export default function AssetsPage() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [labelAsset, setLabelAsset] = useState<{ code: string; name: string; serial: string | null; location: string | null } | null>(null);
+  const [labelAsset, setLabelAsset] = useState<{
+    code: string;
+    name: string;
+    serial: string | null;
+    location: string | null;
+  } | null>(null);
 
   // Pencarian dikirim 300 ms setelah berhenti mengetik
   useEffect(() => {
@@ -194,21 +199,35 @@ export default function AssetsPage() {
                 <td>
                   <button
                     type="button"
-                    className={a.purchase_date ? "btn-label" : "btn-label btn-label-locked"}
-                    onClick={() =>
-                      {
+                    className={
+                      a.purchase_date
+                        ? "btn-label"
+                        : "btn-label btn-label-locked"
+                    }
+                    onClick={() => {
                       if (!a.purchase_date) {
-                        setNotice("Lengkapi data dulu: tanggal beli " + a.asset_code + " belum diisi, label belum bisa dicetak.");
+                        setNotice(
+                          "Lengkapi data dulu: tanggal beli " +
+                            a.asset_code +
+                            " belum diisi, label belum bisa dicetak.",
+                        );
                         setTimeout(() => setNotice(null), 5000);
                         return;
                       }
-                      setLabelAsset({ code: a.asset_code, name: a.asset_name, serial: a.serial_number, location: a.location });
-                    }
-                    }
+                      setLabelAsset({
+                        code: a.asset_code,
+                        name: a.asset_name,
+                        serial: a.serial_number,
+                        location: a.location,
+                      });
+                    }}
                   >
                     Print
                   </button>
-                  <Link className="btn-label" to={"/aset/" + a.asset_code + "/edit"}>
+                  <Link
+                    className="btn-label"
+                    to={"/aset/" + a.asset_code + "/edit"}
+                  >
                     Edit
                   </Link>
                 </td>
@@ -216,17 +235,22 @@ export default function AssetsPage() {
             ))}
             {data && data.data.length === 0 && (
               <tr>
-                <td colSpan={14}>Tidak ada aset yang cocok.</td>
+                <td colSpan={14}>No asset data available yet.</td>
               </tr>
             )}
           </tbody>
         </table>
-        {notice && <div className="toast-warn" role="alert">{notice}</div>}
+        {notice && (
+          <div className="toast-warn" role="alert">
+            {notice}
+          </div>
+        )}
         {labelAsset && (
           <LabelModal
             code={labelAsset.code}
-            name={labelAsset.name} serial={labelAsset.serial}
-        location={labelAsset.location}
+            name={labelAsset.name}
+            serial={labelAsset.serial}
+            location={labelAsset.location}
             onClose={() => setLabelAsset(null)}
           />
         )}
