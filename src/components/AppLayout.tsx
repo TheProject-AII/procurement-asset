@@ -8,6 +8,7 @@ export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   // Tutup menu profil saat klik di luar atau menekan Escape
@@ -27,6 +28,16 @@ export default function AppLayout() {
     };
   }, [open]);
 
+  // Tutup drawer menu dengan Escape
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNavOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
   const handleSignOut = async () => {
     await signOut();
     navigate("/login", { replace: true });
@@ -36,25 +47,56 @@ export default function AppLayout() {
   const roleLabel = user?.role === "admin" ? "Administrator" : "Staff";
 
   return (
-    <div className="layout">
-      <aside className="sidebar">
+    <div className={"layout" + (navOpen ? " nav-open" : "")}>
+      <aside className="sidebar" id="app-sidebar">
         <div className="brand">
           <picture>
             <source media="(prefers-color-scheme: dark)" srcSet={logoWhite} />
             <img src={logoDark} alt="PRIME" />
           </picture>
         </div>
-        <nav className="menu">
+        <nav className="menu" onClick={() => setNavOpen(false)}>
           <NavLink to="/" end>
             Dashboard
           </NavLink>
-          <NavLink to="/aset" end>Data Aset</NavLink>
-          <NavLink to="/aset/baru">Tambah Aset</NavLink>
+          <NavLink to="/aset" end>
+            Data Asset
+          </NavLink>
+          <NavLink to="/aset/baru">Add Asset</NavLink>
+          {user?.role === "admin" && (
+            <NavLink to="/pengguna">Prime User</NavLink>
+          )}
         </nav>
       </aside>
+      <div
+        className="nav-backdrop"
+        onClick={() => setNavOpen(false)}
+        aria-hidden="true"
+      />
 
       <div className="main">
         <header className="topbar">
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-label="Buka menu"
+            aria-controls="app-sidebar"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen(!navOpen)}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
           <div className="profile" ref={profileRef}>
             <button
               type="button"

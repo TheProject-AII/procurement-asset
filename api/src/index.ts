@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { pool } from "./db.js";
 import { requireAuth } from "./auth.js";
+import { usersRouter } from "./routes/users.js";
 import { authRouter } from "./routes/auth.js";
 import { assetsRouter } from "./routes/assets.js";
 import { publicAssetsRouter } from "./routes/publicAssets.js";
@@ -33,6 +34,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/public", publicAssetsRouter);
 app.use("/api/assets", requireAuth, assetsRouter);
 app.use("/api/dashboard", requireAuth, dashboardRouter);
+app.use("/api/users", requireAuth, usersRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

@@ -14,6 +14,7 @@ export interface DashboardSummary {
   by_status: CountItem[];
   by_location: CountItem[];
   by_division: CountItem[];
+  purchase_by_division: CountItem[];
 }
 
 export type AssetStatus =

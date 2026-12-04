@@ -43,7 +43,7 @@ function CountBarChart({
     <section className="card">
       <h2>{title}</h2>
       {items.length === 0 ? (
-        <p className="kpi-note">Belum ada data.</p>
+        <p className="kpi-note">No data available.</p>
       ) : (
         <div
           style={{
@@ -66,7 +66,7 @@ function CountBarChart({
               <YAxis
                 type="category"
                 dataKey="name"
-                width={120}
+                width={100}
                 tick={{ fill: "var(--fg)", fontSize: 12 }}
               />
               <Tooltip formatter={(v) => [formatNumber(Number(v)), "Jumlah"]} />
@@ -83,6 +83,7 @@ function CountBarChart({
   );
 }
 
+
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +98,7 @@ export default function DashboardPage() {
     <main className="page">
       <h1>Dashboard Aset</h1>
       <p className="subtitle">
-        Aset aktif (tidak termasuk yang berstatus Disposed atau Lost).
+        Active assets (excluding those with a status of Disposed or Lost).
       </p>
 
       {error && <p>Gagal memuat data: {error}</p>}
@@ -108,7 +109,7 @@ export default function DashboardPage() {
           <div className="kpis">
             <Kpi label="Jumlah aset" value={formatNumber(data.asset_count)} />
             <Kpi
-              label="Total harga perolehan"
+              label="Total biaya pengadaan"
               value={formatRupiahShort(data.total_purchase_price)}
               note={`dari ${formatNumber(data.valued_count)} aset yang datanya lengkap`}
             />
@@ -129,6 +130,23 @@ export default function DashboardPage() {
             <CountBarChart title="Aset per status" items={data.by_status} />
             <CountBarChart title="Aset per lokasi" items={data.by_location} />
             <CountBarChart title="Aset per divisi" items={data.by_division} />
+          </div>
+          <h2 className="section-title">Total biaya pengadaan per divisi</h2>
+          <div className="kpis">
+            {data.purchase_by_division.map((d) => (
+              <Kpi
+                key={d.name}
+                label={"Divisi " + d.name}
+                value={formatRupiahShort(d.total)}
+                note={
+                  data.total_purchase_price > 0
+                    ? (d.total / data.total_purchase_price * 100)
+                        .toFixed(1)
+                        .replace(".", ",") + "% dari total"
+                    : undefined
+                }
+              />
+            ))}
           </div>
         </>
       )}
