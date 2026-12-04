@@ -9,7 +9,7 @@ import type { SessionUser } from "../auth.js";
 export const usersRouter = Router();
 
 // Cek ke database tiap request, jadi perubahan role/penonaktifan langsung berlaku
-async function requireAdmin(_req: Request, res: Response, next: NextFunction) {
+export async function requireAdmin(_req: Request, res: Response, next: NextFunction) {
   const me = res.locals.user as SessionUser;
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT role, is_active FROM users WHERE id = ?",

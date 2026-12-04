@@ -280,9 +280,9 @@ export default function EditAssetPage() {
 
         <div className="form-actions">
           <button type="submit" disabled={saving}>
-            {saving ? "Menyimpan..." : "Simpan"}
+            {saving ? "Processing..." : "Save"}
           </button>
-          <Link to="/aset">Batal</Link>
+          <Link to="/aset">Cancel</Link>
         </div>
       </form>
       <PhotoSlots code={detail.asset_code} />

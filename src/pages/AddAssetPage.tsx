@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { ApiError } from "../api/client";
 import { createAsset, getMaster } from "../api/master";
+import PhotoSlots from "../components/PhotoSlots";
 import type { MasterData, NewAsset } from "../api/master";
 import LabelModal from "../components/LabelModal";
 import PicField from "../components/PicField";
@@ -37,9 +38,13 @@ export default function AddAssetPage() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ code: string; name: string; serial: string | null; location: string | null; hasDate: boolean } | null>(
-    null,
-  );
+  const [created, setCreated] = useState<{
+    code: string;
+    name: string;
+    serial: string | null;
+    location: string | null;
+    hasDate: boolean;
+  } | null>(null);
   const [showLabel, setShowLabel] = useState(false);
   const [labelNotice, setLabelNotice] = useState(false);
   const [employeeId, setEmployeeId] = useState<number | null>(null);
@@ -91,7 +96,13 @@ export default function AddAssetPage() {
     setSaving(true);
     try {
       const res = await createAsset(payload);
-      setCreated({ code: res.asset_code, name: payload.asset_name, serial: payload.serial_number ?? null, location: payload.location, hasDate: !!payload.purchase_date });
+      setCreated({
+        code: res.asset_code,
+        name: payload.asset_name,
+        serial: payload.serial_number ?? null,
+        location: payload.location,
+        hasDate: !!payload.purchase_date,
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Gagal menyimpan aset");
     } finally {
@@ -116,7 +127,7 @@ export default function AddAssetPage() {
   if (loadError) {
     return (
       <div className="page">
-        <h1>Tambah Aset</h1>
+        <h1>Add Asset</h1>
         <p className="form-error">{loadError}</p>
       </div>
     );
@@ -124,8 +135,8 @@ export default function AddAssetPage() {
   if (!master) {
     return (
       <div className="page">
-        <h1>Tambah Aset</h1>
-        <p>Memuat...</p>
+        <h1>Add Asset</h1>
+        <p>Loading...</p>
       </div>
     );
   }
@@ -133,25 +144,38 @@ export default function AddAssetPage() {
   if (created) {
     return (
       <div className="page">
-        <h1>Tambah Aset</h1>
+        <h1>Add Asset</h1>
         <div className="form-card form-success">
           <p>Aset tersimpan dengan kode:</p>
           <p className="form-code">{created.code}</p>
           <p className="form-sub">{created.name}</p>
-          {labelNotice && <p className="form-warn">Lengkapi data dulu: tanggal beli belum diisi. Kode ini masih sementara dan akan berganti otomatis setelah tanggal beli dilengkapi, baru label bisa dicetak.</p>}
+          {labelNotice && (
+            <p className="form-warn">
+              Lengkapi data dulu: tanggal beli belum diisi. Kode ini masih
+              sementara dan akan berganti otomatis setelah tanggal beli
+              dilengkapi, baru label bisa dicetak.
+            </p>
+          )}
           <div className="form-actions">
             <button
               type="button"
               className="btn-print"
-              onClick={() => { if (!created.hasDate) { setLabelNotice(true); return; } setShowLabel(true); }}
+              onClick={() => {
+                if (!created.hasDate) {
+                  setLabelNotice(true);
+                  return;
+                }
+                setShowLabel(true);
+              }}
             >
               Cetak label
             </button>
             <button type="button" className="btn-label" onClick={addAnother}>
-              Tambah lagi
+              Add another
             </button>
           </div>
         </div>
+        <PhotoSlots code={created.code} />
         {showLabel && (
           <LabelModal
             code={created.code}
@@ -171,7 +195,7 @@ export default function AddAssetPage() {
 
   return (
     <div className="page">
-      <h1>Tambah Aset</h1>
+      <h1>Add Asset</h1>
       <form className="form-card" onSubmit={handleSubmit}>
         <div className="form-grid">
           <label className="form-field">
@@ -249,11 +273,7 @@ export default function AddAssetPage() {
 
           <label className="form-field">
             Model
-            <input
-              maxLength={100}
-              value={form.model}
-              onChange={set("model")}
-            />
+            <input maxLength={100} value={form.model} onChange={set("model")} />
           </label>
 
           <label className="form-field">
@@ -328,11 +348,7 @@ export default function AddAssetPage() {
 
           <label className="form-field form-wide">
             Catatan
-            <textarea
-              rows={2}
-              value={form.remarks}
-              onChange={set("remarks")}
-            />
+            <textarea rows={2} value={form.remarks} onChange={set("remarks")} />
           </label>
         </div>
 
@@ -340,7 +356,7 @@ export default function AddAssetPage() {
 
         <div className="form-actions">
           <button type="submit" className="btn-print" disabled={saving}>
-            {saving ? "Menyimpan..." : "Simpan aset"}
+            {saving ? "Processing..." : "Save Asset"}
           </button>
         </div>
       </form>

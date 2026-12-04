@@ -64,6 +64,9 @@ export default function AppLayout() {
           </NavLink>
           <NavLink to="/aset/baru">Add Asset</NavLink>
           {user?.role === "admin" && (
+<NavLink to="/vendor">Vendor</NavLink>
+)}
+          {user?.role === "admin" && (
             <NavLink to="/pengguna">Prime User</NavLink>
           )}
         </nav>

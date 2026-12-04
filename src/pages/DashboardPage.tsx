@@ -67,8 +67,8 @@ function CountBarChart({
               <YAxis
                 type="category"
                 dataKey="name"
-                width={100}
-                tick={{ fill: "var(--fg)", fontSize: 12 }}
+                width={92}
+                tick={{ fill: "var(--fg)", fontSize: 11 }}
               />
               <Tooltip formatter={(v) => [formatNumber(Number(v)), "Jumlah"]} />
               <Bar
@@ -86,7 +86,6 @@ function CountBarChart({
   );
 }
 
-
 function YearCostChart({ items }: { items: YearCost[] }) {
   const data = items.map((i) => ({
     label: String(i.year) + " (" + formatNumber(i.count) + " unit)",
@@ -94,7 +93,7 @@ function YearCostChart({ items }: { items: YearCost[] }) {
   }));
   return (
     <section className="card">
-      <h2>Total biaya pengadaan per tahun</h2>
+      <h2>Total APC</h2>
       <p className="kpi-note">Semua status aset, per tahun tanggal beli.</p>
       {data.length === 0 ? (
         <p className="kpi-note">No data available.</p>
@@ -176,13 +175,15 @@ export default function DashboardPage() {
           </div>
 
           <div className="charts">
-            <CountBarChart title="Aset per kategori" items={data.by_category} />
-            <CountBarChart title="Aset per status" items={data.by_status} />
-            <CountBarChart title="Aset per lokasi" items={data.by_location} />
-            <CountBarChart title="Aset per divisi" items={data.by_division} />
+            <CountBarChart title="Asset by Category" items={data.by_category} />
+            <CountBarChart title="Asset by Status" items={data.by_status} />
+            <CountBarChart title="Asset by Location" items={data.by_location} />
+            <CountBarChart title="Asset by Division" items={data.by_division} />
             <YearCostChart items={data.purchase_by_year} />
           </div>
-          <h2 className="section-title">Total biaya pengadaan per divisi</h2>
+          <h2 className="section-title">
+            Total procurement costs per division
+          </h2>
           <div className="kpis">
             {data.purchase_by_division.map((d) => (
               <Kpi
@@ -191,7 +192,7 @@ export default function DashboardPage() {
                 value={formatRupiahShort(d.total)}
                 note={
                   data.total_purchase_price > 0
-                    ? (d.total / data.total_purchase_price * 100)
+                    ? ((d.total / data.total_purchase_price) * 100)
                         .toFixed(1)
                         .replace(".", ",") + "% dari total"
                     : undefined
