@@ -488,6 +488,8 @@ const updateAssetSchema = z.object({
   serial_number: z.string().max(100).nullable().optional(),
   user_pic: z.string().max(100).nullable().optional(),
   employee_id: z.number().int().positive().nullable().optional(),
+  division: z.string().min(1).max(20).optional(),
+  location: z.string().min(1).max(150).optional(),
   purchase_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -548,6 +550,33 @@ assetsRouter.patch("/:code", async (req, res) => {
       }
       fields.user_pic = emp[0].name;
     }
+
+    if (typeof d.division === "string") {
+      const [dv] = await conn.query<RowDataPacket[]>(
+        "SELECT id FROM divisions WHERE code = ?",
+        [d.division],
+      );
+      if (dv.length === 0) {
+        await conn.rollback();
+        res.status(400).json({ error: "Divisi tidak ditemukan" });
+        return;
+      }
+      fields.division_id = dv[0].id;
+    }
+    if (typeof d.location === "string") {
+      const [lc] = await conn.query<RowDataPacket[]>(
+        "SELECT id FROM locations WHERE name = ?",
+        [d.location],
+      );
+      if (lc.length === 0) {
+        await conn.rollback();
+        res.status(400).json({ error: "Lokasi tidak ditemukan" });
+        return;
+      }
+      fields.location_id = lc[0].id;
+    }
+    delete fields.division;
+    delete fields.location;
 
     const provisional = Number(row.code_provisional) === 1;
     let newCode = code;
