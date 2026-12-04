@@ -56,6 +56,7 @@ export default function AppLayout() {
           </picture>
         </div>
         <nav className="menu" onClick={() => setNavOpen(false)}>
+          <div className="menu-group">Utama</div>
           <NavLink to="/" end>
             Dashboard
           </NavLink>
@@ -64,10 +65,12 @@ export default function AppLayout() {
           </NavLink>
           <NavLink to="/aset/baru">Add Asset</NavLink>
           {user?.role === "admin" && (
-<NavLink to="/vendor">Vendor</NavLink>
-)}
-          {user?.role === "admin" && (
-            <NavLink to="/pengguna">Prime User</NavLink>
+            <>
+              <div className="menu-group">Master</div>
+              <NavLink to="/vendor">Vendor</NavLink>
+              <div className="menu-group">Administrasi</div>
+              <NavLink to="/pengguna">Prime User</NavLink>
+            </>
           )}
         </nav>
       </aside>
