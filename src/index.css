@@ -1136,3 +1136,50 @@ a.btn-label { margin-left: 6px; text-decoration: none; display: inline-block; }
 .opname-reader video { width: 100% !important; object-fit: cover; }
 .opname-manual { display: flex; gap: 8px; margin-top: 14px; }
 .opname-manual input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }
+/* Stok opname: blokir desktop */
+.opname-block {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.opname-block-card {
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  padding: 28px 24px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.opname-block-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 22px;
+}
+.opname-block-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.opname-block-card p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
