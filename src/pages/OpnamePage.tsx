@@ -23,9 +23,15 @@ export default function OpnamePage() {
   const [attempt, setAttempt] = useState(0);
   const [manual, setManual] = useState("");
   const handled = useRef(false);
+  const [isMobile] = useState(
+    () =>
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent)),
+  );
 
   useEffect(() => {
     handled.current = false;
+    if (!isMobile) return;
     const scanner = new Html5Qrcode("opname-reader");
     const starting = scanner
       .start(
@@ -57,7 +63,7 @@ export default function OpnamePage() {
           }
         });
     };
-  }, [navigate, attempt]);
+  }, [navigate, attempt, isMobile]);
 
   function onManual(e: FormEvent) {
     e.preventDefault();
@@ -66,39 +72,67 @@ export default function OpnamePage() {
   }
 
   return (
-    <div className="page opname-page">
-      <h1>Stok Opname</h1>
-      {saved && (
-        <p className="form-ok">Tersimpan: {saved}. Scan aset berikutnya.</p>
-      )}
-      {error ? (
-        <div>
-          <p className="form-warn">{error}</p>
-          <button
-            type="button"
-            className="btn-label"
-            onClick={() => {
-              setError(null);
-              setAttempt((a) => a + 1);
-            }}
-          >
-            Coba lagi
+    <>
+      <div className="page opname-page">
+        <h1>Stok Opname</h1>
+        {saved && (
+          <p className="form-ok">Tersimpan: {saved}. Scan aset berikutnya.</p>
+        )}
+        {error ? (
+          <div>
+            <p className="form-warn">{error}</p>
+            <button
+              type="button"
+              className="btn-label"
+              onClick={() => {
+                setError(null);
+                setAttempt((a) => a + 1);
+              }}
+            >
+              Coba lagi
+            </button>
+          </div>
+        ) : (
+          <p className="opname-hint">Arahkan kamera ke QR pada label aset.</p>
+        )}
+        <div id="opname-reader" className="opname-reader" />
+        <form className="opname-manual" onSubmit={onManual}>
+          <input
+            placeholder="Atau ketik kode aset"
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+          />
+          <button type="submit" className="btn-label">
+            Buka
           </button>
+        </form>
+      </div>
+      {!isMobile && (
+        <div
+          className="opname-block"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="opname-block-title"
+        >
+          <div className="opname-block-card">
+            <div className="opname-block-icon" aria-hidden="true">
+              !
+            </div>
+            <h2 id="opname-block-title">Mobile Phones Only</h2>
+            <p>
+              This menu is intended for use on Android/iOS devices only. Please
+              access it via your mobile phone to scan the asset's QR label.
+            </p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => navigate("/")}
+            >
+              Ke Dashboard
+            </button>
+          </div>
         </div>
-      ) : (
-        <p className="opname-hint">Arahkan kamera ke QR pada label aset.</p>
       )}
-      <div id="opname-reader" className="opname-reader" />
-      <form className="opname-manual" onSubmit={onManual}>
-        <input
-          placeholder="Atau ketik kode aset"
-          value={manual}
-          onChange={(e) => setManual(e.target.value)}
-        />
-        <button type="submit" className="btn-label">
-          Buka
-        </button>
-      </form>
-    </div>
+    </>
   );
 }
