@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { pool } from "../db.js";
+import { resolveCurrentCode } from "../lib/resolveCode.js";
 import { nextAssetCode, type Ref } from "../assetCodeService.js";
 import express from "express";
 import {
@@ -704,7 +705,7 @@ assetsRouter.get("/:code", async (req, res) => {
      JOIN divisions d ON d.id = a.division_id
      JOIN locations l ON l.id = a.location_id
      WHERE a.asset_code = ?`,
-    [code],
+    [(await resolveCurrentCode(code)) ?? code],
   );
   if (!rows[0]) {
     res.status(404).json({ error: "Aset tidak ditemukan" });
