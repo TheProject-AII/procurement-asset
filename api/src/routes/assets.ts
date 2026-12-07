@@ -490,6 +490,8 @@ const updateAssetSchema = z.object({
   employee_id: z.number().int().positive().nullable().optional(),
   division: z.string().min(1).max(20).optional(),
   location: z.string().min(1).max(150).optional(),
+  entity: z.string().min(1).max(20).optional(),
+  category: z.string().min(1).max(20).optional(),
   purchase_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -518,7 +520,7 @@ assetsRouter.patch("/:code", async (req, res) => {
   try {
     await conn.beginTransaction();
     const [rows] = await conn.query<RowDataPacket[]>(
-      `SELECT a.id, a.code_provisional, a.entity_id, a.category_id,
+      `SELECT a.id, a.code_provisional, a.entity_id, a.category_id, a.purchase_date,
               e.code AS ent_code, c.code AS cat_code
          FROM assets a
          JOIN entities e ON e.id = a.entity_id
@@ -579,6 +581,53 @@ assetsRouter.patch("/:code", async (req, res) => {
     delete fields.location;
 
     const provisional = Number(row.code_provisional) === 1;
+    let ent = { id: row.entity_id as number, code: row.ent_code as string };
+    let cat = { id: row.category_id as number, code: row.cat_code as string };
+    let refChanged = false;
+    if (d.entity !== undefined || d.category !== undefined) {
+      const [me] = await conn.query<RowDataPacket[]>(
+        "SELECT role, is_active FROM users WHERE id = ?",
+        [(res.locals.user as { id: number }).id],
+      );
+      if (me.length === 0 || !me[0].is_active || me[0].role !== "admin") {
+        await conn.rollback();
+        res
+          .status(403)
+          .json({ error: "Hanya admin yang boleh mengubah entity atau kategori" });
+        return;
+      }
+      if (typeof d.entity === "string" && d.entity !== row.ent_code) {
+        const [en] = await conn.query<RowDataPacket[]>(
+          "SELECT id, code FROM entities WHERE code = ?",
+          [d.entity],
+        );
+        if (en.length === 0) {
+          await conn.rollback();
+          res.status(400).json({ error: "Entity tidak ditemukan" });
+          return;
+        }
+        ent = { id: en[0].id as number, code: en[0].code as string };
+        fields.entity_id = en[0].id;
+        refChanged = true;
+      }
+      if (typeof d.category === "string" && d.category !== row.cat_code) {
+        const [ct] = await conn.query<RowDataPacket[]>(
+          "SELECT id, code FROM categories WHERE code = ?",
+          [d.category],
+        );
+        if (ct.length === 0) {
+          await conn.rollback();
+          res.status(400).json({ error: "Kategori tidak ditemukan" });
+          return;
+        }
+        cat = { id: ct[0].id as number, code: ct[0].code as string };
+        fields.category_id = ct[0].id;
+        refChanged = true;
+      }
+    }
+    delete fields.entity;
+    delete fields.category;
+
     let newCode = code;
     if (d.purchase_date === null && !provisional) {
       await conn.rollback();
@@ -587,14 +636,23 @@ assetsRouter.patch("/:code", async (req, res) => {
     }
     if (provisional && typeof d.purchase_date === "string") {
       const [y, m] = d.purchase_date.split("-").map(Number);
-      newCode = await nextAssetCode(
-        conn,
-        { id: row.entity_id, code: row.ent_code },
-        { id: row.category_id, code: row.cat_code },
-        new Date(y, m - 1, 1),
-      );
+      newCode = await nextAssetCode(conn, ent, cat, new Date(y, m - 1, 1));
       fields.asset_code = newCode;
       fields.code_provisional = 0;
+    } else if (refChanged) {
+      let when = new Date();
+      if (!provisional) {
+        const pd =
+          typeof d.purchase_date === "string"
+            ? d.purchase_date
+            : (row.purchase_date as string | null);
+        if (pd) {
+          const [y, m] = pd.split("-").map(Number);
+          when = new Date(y, m - 1, 1);
+        }
+      }
+      newCode = await nextAssetCode(conn, ent, cat, when);
+      fields.asset_code = newCode;
     }
 
     if (typeof d.brand === "string") void rememberBrand(d.brand);
@@ -608,6 +666,12 @@ assetsRouter.patch("/:code", async (req, res) => {
       `UPDATE assets SET ${keys.map((k) => k + " = ?").join(", ")} WHERE id = ?`,
       [...keys.map((k) => fields[k]), row.id],
     );
+    if (newCode !== code) {
+      await conn.query(
+        "INSERT INTO asset_code_history (asset_id, old_code, new_code, changed_by) VALUES (?, ?, ?, ?)",
+        [row.id, code, newCode, (res.locals.user as { id: number }).id],
+      );
+    }
     await conn.commit();
     res.json({
       asset_code: newCode,

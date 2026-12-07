@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { getAssetDetail, updateAsset } from "../api/edit";
 import { recordOpname } from "../api/opname";
+import { useAuth } from "../auth/auth-context";
 import type { AssetDetail, UpdateAsset } from "../api/edit";
 import PicField from "../components/PicField";
 import PhotoSlots from "../components/PhotoSlots";
@@ -25,6 +26,8 @@ interface FormState {
   remarks: string;
   division: string;
   location: string;
+  entity: string;
+  category: string;
 }
 
 function changedFields(
@@ -47,6 +50,8 @@ function changedFields(
   if (f.status !== d.status) out.push("status");
   if (f.asset_condition !== d.asset_condition) out.push("asset_condition");
   if (f.remarks.trim() !== (d.remarks ?? "")) out.push("remarks");
+  if (f.entity !== d.entity) out.push("entity");
+  if (f.category !== d.category) out.push("category");
   if (f.division !== d.division) out.push("division");
   if (f.location !== d.location) out.push("location");
   if (picDirty) out.push("user_pic");
@@ -59,6 +64,8 @@ export default function EditAssetPage({
   opname?: boolean;
 }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { code = "" } = useParams();
   const [detail, setDetail] = useState<AssetDetail | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -71,6 +78,8 @@ export default function EditAssetPage({
   const [brands, setBrands] = useState<string[]>([]);
   const [divisions, setDivisions] = useState<{ code: string; name: string }[]>([]);
   const [locations, setLocations] = useState<{ name: string }[]>([]);
+  const [entities, setEntities] = useState<{ code: string; name: string }[]>([]);
+  const [categories, setCategories] = useState<{ code: string; name: string }[]>([]);
   const [done, setDone] = useState<{ code: string; changed: boolean } | null>(
     null,
   );
@@ -94,6 +103,8 @@ export default function EditAssetPage({
           remarks: d.remarks ?? "",
           division: d.division,
           location: d.location,
+          entity: d.entity,
+          category: d.category,
         });
       })
       .catch((err) =>
@@ -109,6 +120,8 @@ export default function EditAssetPage({
         setBrands(m.brands);
         setDivisions(m.divisions);
         setLocations(m.locations);
+        setEntities(m.entities);
+        setCategories(m.categories);
       })
       .catch(() => setBrands([]));
   }, []);
@@ -141,6 +154,8 @@ export default function EditAssetPage({
     } else if (detail.purchase_date) {
       body.purchase_date = null;
     }
+    if (isAdmin && form.entity !== detail.entity) body.entity = form.entity;
+    if (isAdmin && form.category !== detail.category) body.category = form.category;
     if (picDirty) {
       body.user_pic = pic.trim() || null;
       body.employee_id = employeeId;
@@ -192,7 +207,7 @@ export default function EditAssetPage({
           <p className="form-code">{done.code}</p>
           {done.changed && (
             <p className="form-sub">
-              Kode aset berganti otomatis dari tanggal beli.
+              Kode aset berganti otomatis. Label lama tidak berlaku lagi, cetak ulang label.
             </p>
           )}
           <div className="form-actions">
@@ -210,9 +225,7 @@ export default function EditAssetPage({
       <h1>{opname ? "Stok Opname" : "Edit Aset"}</h1>
       <form className="form-card" onSubmit={onSubmit}>
         <p className="form-code">{detail.asset_code}</p>
-        <p className="form-sub">
-          {detail.entity} / {detail.category_name}
-        </p>
+        
         {provisional && (
           <p className="form-warn">
             Kode ini masih sementara. Isi tanggal beli, lalu kode berganti
@@ -221,6 +234,40 @@ export default function EditAssetPage({
         )}
         {error && <p className="form-warn">{error}</p>}
 
+        <label className="form-field">
+          <span>Entity</span>
+          <select
+            value={form.entity}
+            disabled={!isAdmin}
+            onChange={(e) => set("entity", e.target.value)}
+          >
+            {entities.map((x) => (
+              <option key={x.code} value={x.code}>
+                {x.code} - {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="form-field">
+          <span>Kategori</span>
+          <select
+            value={form.category}
+            disabled={!isAdmin}
+            onChange={(e) => set("category", e.target.value)}
+          >
+            {categories.map((x) => (
+              <option key={x.code} value={x.code}>
+                {x.code} - {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(form.entity !== detail.entity || form.category !== detail.category) && (
+          <p className="form-warn">
+            Kode aset akan berganti dan label lama tidak berlaku lagi. Cetak
+            ulang label setelah disimpan.
+          </p>
+        )}
         <label className="form-field">
           <span>Divisi</span>
           <select
