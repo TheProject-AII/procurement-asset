@@ -8,6 +8,7 @@ import { useAuth } from "../auth/auth-context";
 import type { AssetDetail, UpdateAsset } from "../api/edit";
 import PicField from "../components/PicField";
 import PhotoSlots from "../components/PhotoSlots";
+import OpnameHistory from "../components/OpnameHistory";
 import { getMaster } from "../api/master";
 
 const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
@@ -419,6 +420,7 @@ export default function EditAssetPage({
         </div>
       </form>
       <PhotoSlots code={detail.asset_code} />
+      {(user?.role === "admin" || user?.role === "procurement" || user?.role === "so") && (<OpnameHistory code={detail.asset_code} />)}
     </div>
   );
 }

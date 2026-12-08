@@ -10,6 +10,7 @@ import { prRouter } from "./routes/purchaseRequests.js";
 import { prAdminRouter } from "./routes/procurementPr.js";
 import { stockRouter } from "./routes/stock.js";
 import { opnameRouter } from "./routes/opname.js";
+import { opnameReportRouter } from "./routes/opnameReport.js";
 import { requireAdmin, usersRouter } from "./routes/users.js";
 import { vendorsRouter } from "./routes/vendors.js";
 import { authRouter } from "./routes/auth.js";
@@ -46,6 +47,7 @@ app.use("/api/vendors", requireAuth, requireAdmin, vendorsRouter);
 app.use("/api/pr", requireAuth, denySo, prRouter);
 app.use("/api/pr-admin", requireAuth, denySo, prAdminRouter);
 app.use("/api/stock", requireAuth, denySo, stockRouter);
+app.use("/api/opname-report", requireAuth, opnameReportRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
