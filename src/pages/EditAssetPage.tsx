@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
-import { getAssetDetail, updateAsset } from "../api/edit";
+import { deleteAsset, getAssetDetail, updateAsset } from "../api/edit";
 import { recordOpname } from "../api/opname";
 import { useAuth } from "../auth/auth-context";
 import type { AssetDetail, UpdateAsset } from "../api/edit";
@@ -76,6 +76,9 @@ export default function EditAssetPage({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteErr, setDeleteErr] = useState<string | null>(null);
   const [brands, setBrands] = useState<string[]>([]);
   const [divisions, setDivisions] = useState<{ code: string; name: string }[]>([]);
   const [locations, setLocations] = useState<{ name: string }[]>([]);
@@ -131,6 +134,18 @@ export default function EditAssetPage({
     setForm((f) => (f ? { ...f, [key]: value } : f));
   }
 
+    async function doDelete() {
+    if (!detail) return;
+    setDeleting(true);
+    setDeleteErr(null);
+    try {
+      await deleteAsset(detail.asset_code);
+      navigate("/aset", { replace: true });
+    } catch (e) {
+      setDeleteErr(e instanceof Error ? e.message : "Gagal menghapus aset");
+      setDeleting(false);
+    }
+  }
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!form || !detail) return;
@@ -421,6 +436,50 @@ export default function EditAssetPage({
       </form>
       <PhotoSlots code={detail.asset_code} />
       {(user?.role === "admin" || user?.role === "procurement" || user?.role === "so") && (<OpnameHistory code={detail.asset_code} />)}
+      {isAdmin && !opname && (
+        <div className="form-card danger-zone">
+          <h2>Hapus aset</h2>
+          <p className="form-sub">
+            Aset beserta foto dan riwayatnya dihapus permanen dan tidak bisa dikembalikan.
+          </p>
+          <button type="button" className="btn-danger" onClick={() => setShowDelete(true)}>
+            Hapus aset
+          </button>
+        </div>
+      )}
+      {showDelete && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !deleting && setShowDelete(false)}
+        >
+          <div
+            className="modal-box"
+            role="alertdialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Yakin mau dihapus?</h2>
+            <p>
+              Aset <strong>{detail.asset_code}</strong> ({detail.asset_name}) akan
+              dihapus permanen beserta foto dan riwayat pemeriksaannya. Tindakan ini
+              tidak bisa dibatalkan.
+            </p>
+            <p className="modal-note">
+              Kalau aset hanya sudah tidak dipakai, lebih aman ubah statusnya jadi
+              Disposed atau Lost.
+            </p>
+            {deleteErr && <p className="error">{deleteErr}</p>}
+            <div className="modal-actions">
+              <button type="button" disabled={deleting} onClick={() => setShowDelete(false)}>
+                Batal
+              </button>
+              <button type="button" className="btn-danger" disabled={deleting} onClick={doDelete}>
+                {deleting ? "Menghapus..." : "Ya, hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

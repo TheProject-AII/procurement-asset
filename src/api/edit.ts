@@ -1,4 +1,4 @@
-import { apiGet, apiPatch } from "./client";
+import { apiDelete, apiGet, apiPatch } from "./client";
 
 export interface AssetDetail {
   asset_code: string;
@@ -51,4 +51,9 @@ export const updateAsset = (code: string, body: UpdateAsset) =>
   apiPatch<{ asset_code: string; code_changed: boolean }>(
     "/api/assets/" + encodeURIComponent(code),
     body,
+  );
+
+export const deleteAsset = (code: string) =>
+  apiDelete<{ ok: boolean; asset_code: string }>(
+    "/api/assets/" + encodeURIComponent(code),
   );

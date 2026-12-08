@@ -1678,3 +1678,10 @@ a.btn-receive { display: inline-block; text-decoration: none; padding: 5px 14px;
   }
   .so-sign { break-after: avoid; page-break-after: avoid; }
 }
+
+/* hapus aset */
+.btn-danger { background: #c62828; color: #fff; border: 1px solid #c62828; border-radius: 6px; padding: 8px 14px; cursor: pointer; font: inherit; }
+.btn-danger:hover:not(:disabled) { background: #a31f1f; }
+.btn-danger:disabled { opacity: .6; cursor: default; }
+.danger-zone { margin-top: 16px; border: 1px solid #f0c4c4; }
+.danger-zone h2 { font-size: 16px; margin: 0 0 4px; color: #b71c1c; }
