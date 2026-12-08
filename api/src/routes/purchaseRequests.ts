@@ -366,3 +366,65 @@ prRouter.post("/:id/receive", async (req, res) => {
     conn.release();
   }
 });
+
+prRouter.get("/:id/assets", async (req, res) => {
+  const me = res.locals.user as SessionUser;
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ error: "ID tidak valid" });
+    return;
+  }
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT p.id, p.code, p.requester_id, p.site, p.status,
+            e.code AS entity_code, d.code AS division_code
+       FROM purchase_requests p
+       JOIN entities e ON e.id = p.entity_id
+       LEFT JOIN divisions d ON d.id = p.division_id
+      WHERE p.id = ?`,
+    [id],
+  );
+  if (
+    rows.length === 0 ||
+    (me.role === "peminta" && Number(rows[0].requester_id) !== me.id)
+  ) {
+    res.status(404).json({ error: "PR tidak ditemukan" });
+    return;
+  }
+  const p = rows[0];
+  const [items] = await pool.query<RowDataPacket[]>(
+    `SELECT id, item_name, qty, est_price
+       FROM purchase_request_items
+      WHERE request_id = ? AND item_type = 'asset'
+      ORDER BY id`,
+    [id],
+  );
+  const ids = items.map((i) => Number(i.id));
+  let linked: RowDataPacket[] = [];
+  if (ids.length > 0) {
+    const [a] = await pool.query<RowDataPacket[]>(
+      `SELECT id, asset_code, pr_item_id FROM assets
+        WHERE pr_item_id IN (?) ORDER BY id`,
+      [ids],
+    );
+    linked = a;
+  }
+  res.json({
+    pr: {
+      id: Number(p.id),
+      code: p.code as string,
+      status: p.status as string,
+      site: p.site as string,
+      entity_code: p.entity_code as string,
+      division_code: p.division_code as string | null,
+    },
+    items: items.map((i) => ({
+      id: Number(i.id),
+      item_name: i.item_name as string,
+      qty: Number(i.qty),
+      est_price: i.est_price === null ? null : Number(i.est_price),
+      assets: linked
+        .filter((a) => Number(a.pr_item_id) === Number(i.id))
+        .map((a) => ({ id: Number(a.id), asset_code: a.asset_code as string })),
+    })),
+  });
+});

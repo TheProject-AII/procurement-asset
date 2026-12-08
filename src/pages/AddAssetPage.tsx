@@ -6,6 +6,8 @@ import PhotoSlots from "../components/PhotoSlots";
 import type { MasterData, NewAsset } from "../api/master";
 import LabelModal from "../components/LabelModal";
 import PicField from "../components/PicField";
+import { Link, useSearchParams } from "react-router-dom";
+import { getPrAssets } from "../api/pr";
 
 const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
 const CONDITIONS = ["Excellent", "Good", "Fair", "Damaged"];
@@ -48,6 +50,14 @@ export default function AddAssetPage() {
   const [showLabel, setShowLabel] = useState(false);
   const [labelNotice, setLabelNotice] = useState(false);
   const [employeeId, setEmployeeId] = useState<number | null>(null);
+  const [params] = useSearchParams();
+  const prId = Number(params.get("pr") ?? "");
+  const prItemId = Number(params.get("item") ?? "");
+  const fromPr =
+    Number.isInteger(prId) && prId > 0 && Number.isInteger(prItemId) && prItemId > 0;
+  const [prInfo, setPrInfo] = useState<string | null>(null);
+  const [prLeft, setPrLeft] = useState<number | null>(null);
+  const [prRound, setPrRound] = useState(0);
 
   useEffect(() => {
     getMaster()
@@ -59,6 +69,48 @@ export default function AddAssetPage() {
       );
   }, []);
 
+  useEffect(() => {
+    if (!fromPr) return;
+    getPrAssets(prId)
+      .then((r) => {
+        const it = r.items.find((x) => x.id === prItemId);
+        if (!it) {
+          setError("Item PR tidak ditemukan");
+          return;
+        }
+        const d = new Date();
+        const iso =
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0");
+        setForm((f) => ({
+          ...f,
+          entity: r.pr.entity_code,
+          division: r.pr.division_code ?? "",
+          location: r.pr.site,
+          asset_name: it.item_name,
+          purchase_price: it.est_price === null ? "" : String(it.est_price),
+          purchase_date: iso,
+          remarks: "Dari " + r.pr.code,
+        }));
+        setPrInfo(
+          r.pr.code +
+            " - " +
+            it.item_name +
+            " (unit ke " +
+            (it.assets.length + 1) +
+            " dari " +
+            Math.round(it.qty) +
+            ")",
+        );
+      })
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : "Gagal memuat data PR"),
+      );
+  }, [fromPr, prId, prItemId, prRound]);
+
   const set = (key: keyof FormState) => (e: FieldEvent) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -66,7 +118,7 @@ export default function AddAssetPage() {
     e.preventDefault();
     setError(null);
 
-    const payload: NewAsset = {
+    const payload: NewAsset & { pr_item_id?: number } = {
       entity: form.entity,
       category: form.category,
       division: form.division,
@@ -88,6 +140,7 @@ export default function AddAssetPage() {
     }
     if (form.purchase_date) payload.purchase_date = form.purchase_date;
     if (employeeId !== null) payload.employee_id = employeeId;
+    if (fromPr) payload.pr_item_id = prItemId;
     if (form.purchase_price !== "")
       payload.purchase_price = Number(form.purchase_price);
     if (form.useful_life_years !== "")
@@ -103,11 +156,32 @@ export default function AddAssetPage() {
         location: payload.location,
         hasDate: !!payload.purchase_date,
       });
+      if (fromPr) {
+        getPrAssets(prId)
+          .then((r) => {
+            const it = r.items.find((x) => x.id === prItemId);
+            if (it) {
+              setPrLeft(Math.max(0, Math.round(it.qty) - it.assets.length));
+            }
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Gagal menyimpan aset");
     } finally {
       setSaving(false);
     }
+  }
+
+  function nextPrUnit() {
+    setForm((f) => ({ ...EMPTY, category: f.category }));
+    setCreated(null);
+    setEmployeeId(null);
+    setShowLabel(false);
+    setLabelNotice(false);
+    setPrLeft(null);
+    setError(null);
+    setPrRound((r) => r + 1);
   }
 
   function addAnother() {
@@ -170,9 +244,21 @@ export default function AddAssetPage() {
             >
               Cetak label
             </button>
-            <button type="button" className="btn-label" onClick={addAnother}>
+            {fromPr ? (
+              prLeft !== null && prLeft > 0 ? (
+                <button type="button" onClick={nextPrUnit}>
+                  Daftarkan unit berikutnya ({prLeft} tersisa)
+                </button>
+              ) : prLeft === 0 ? (
+                <Link className="btn-receive" to="/procurement">
+                  Selesai, kembali ke Procurement
+                </Link>
+              ) : null
+            ) : (
+              <button type="button" className="btn-label" onClick={addAnother}>
               Add another
             </button>
+            )}
           </div>
         </div>
         <PhotoSlots code={created.code} />
@@ -197,6 +283,7 @@ export default function AddAssetPage() {
     <div className="page">
       <h1>Add Asset</h1>
       <form className="form-card" onSubmit={handleSubmit}>
+        {prInfo && <p className="form-warn">Dari {prInfo}</p>}
         <div className="form-grid">
           <label className="form-field">
             Entity *
