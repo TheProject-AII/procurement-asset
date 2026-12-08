@@ -103,6 +103,8 @@ export const createPr = (body: PrInput) =>
 export const listPr = () => apiGet<{ data: PrListItem[] }>(BASE);
 
 export const getPr = (id: number) => apiGet<PrDetail>(BASE + "/" + id);
+export const receivePr = (id: number) =>
+  apiPost<{ ok: boolean; stock_items: number }>(BASE + "/" + id + "/receive");
 
 export type PrAdminItem = {
   id: number;

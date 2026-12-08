@@ -211,7 +211,7 @@ export default function PermintaanPage() {
             <span>Jenis</span>
             <span>Jumlah</span>
             <span>Satuan</span>
-            <span>Estimasi harga satuan</span>
+            <span>Harga satuan (Rp)</span>
             <span>Catatan</span>
             <span />
           </div>
@@ -254,12 +254,21 @@ export default function PermintaanPage() {
                 ))}
               </select>
               <input
-                type="number"
-                min="0"
-                step="any"
+                type="text"
+                inputMode="numeric"
                 placeholder="Rp"
-                value={it.est_price}
-                onChange={(e) => setItem(i, "est_price", e.target.value)}
+                value={
+                  it.est_price === ""
+                    ? ""
+                    : Number(it.est_price).toLocaleString("id-ID")
+                }
+                onChange={(e) =>
+                  setItem(
+                    i,
+                    "est_price",
+                    e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, ""),
+                  )
+                }
               />
               <input
                 maxLength={300}

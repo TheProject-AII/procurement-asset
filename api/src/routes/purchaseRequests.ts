@@ -290,3 +290,79 @@ prRouter.get("/:id", async (req, res) => {
     })),
   });
 });
+
+prRouter.post("/:id/receive", async (req, res) => {
+  const me = res.locals.user as SessionUser;
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ error: "ID tidak valid" });
+    return;
+  }
+  if (me.role === "procurement") {
+    res
+      .status(403)
+      .json({ error: "Penerimaan barang dilakukan oleh peminta" });
+    return;
+  }
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query<RowDataPacket[]>(
+      `SELECT code, requester_id, entity_id, site, status
+         FROM purchase_requests WHERE id = ? FOR UPDATE`,
+      [id],
+    );
+    if (
+      rows.length === 0 ||
+      (me.role === "peminta" && Number(rows[0].requester_id) !== me.id)
+    ) {
+      await conn.rollback();
+      res.status(404).json({ error: "PR tidak ditemukan" });
+      return;
+    }
+    const p = rows[0];
+    if (p.status !== "purchased") {
+      await conn.rollback();
+      res.status(400).json({
+        error: "Barang hanya bisa diterima setelah berstatus Sudah dibeli",
+      });
+      return;
+    }
+    const [items] = await conn.query<RowDataPacket[]>(
+      `SELECT item_name, qty, unit FROM purchase_request_items
+        WHERE request_id = ? AND item_type = 'consumable'`,
+      [id],
+    );
+    for (const it of items) {
+      const [r] = await conn.query<ResultSetHeader>(
+        `INSERT INTO stock_items (entity_id, site, item_name, unit, qty)
+         VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty), id = LAST_INSERT_ID(id)`,
+        [p.entity_id, p.site, it.item_name, it.unit, it.qty],
+      );
+      await conn.query(
+        `INSERT INTO stock_movements
+           (stock_item_id, move_type, change_qty, ref_type, ref_id, note, created_by)
+         VALUES (?, 'in', ?, 'pr', ?, ?, ?)`,
+        [r.insertId, it.qty, id, "Penerimaan " + (p.code as string), me.id],
+      );
+    }
+    await conn.query(
+      "UPDATE purchase_requests SET status = 'received', status_note = NULL WHERE id = ?",
+      [id],
+    );
+    await conn.query(
+      `INSERT INTO purchase_request_history
+         (request_id, from_status, to_status, changed_by, note)
+       VALUES (?, 'purchased', 'received', ?, ?)`,
+      [id, me.id, "Barang diterima peminta"],
+    );
+    await conn.commit();
+    res.json({ ok: true, stock_items: items.length });
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  } finally {
+    conn.release();
+  }
+});

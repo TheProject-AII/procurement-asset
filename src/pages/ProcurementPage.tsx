@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
-import { listPrAdmin, setPrFunding, setPrStatus } from "../api/pr";
+import { listPrAdmin, setPrStatus } from "../api/pr";
 import type { PrAdminItem, PrStatus } from "../api/pr";
+import PdfIcon from "../components/PdfIcon";
 import { fmtDate, prBadgeClass, prStatusLabel, rupiah } from "./prStatus";
 
 const NEXT: Record<PrStatus, PrStatus[]> = {
@@ -29,15 +30,38 @@ const FILTERS: PrStatus[] = [
   "cancelled",
 ];
 
-type Draft = { status: string; note: string };
+const MEMO_STATUSES: PrStatus[] = [
+  "to_finance",
+  "awaiting_director",
+  "approved",
+  "purchased",
+  "received",
+];
+
+type SortKey =
+  | "code"
+  | "created_at"
+  | "requester_name"
+  | "site"
+  | "item_count"
+  | "est_total"
+  | "status";
 
 export default function ProcurementPage() {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<PrAdminItem[] | null>(null);
   const [filter, setFilter] = useState("");
-  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
-  const [busy, setBusy] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("created_at");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [edit, setEdit] = useState<PrAdminItem | null>(null);
+  const [editStatus, setEditStatus] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  const [modalErr, setModalErr] = useState("");
 
   const load = useCallback(() => {
     listPrAdmin(filter || undefined)
@@ -51,35 +75,104 @@ export default function ProcurementPage() {
     load();
   }, [load]);
 
-  const setDraft = (id: number, patch: Partial<Draft>) =>
-    setDrafts((d) => ({
-      ...d,
-      [id]: { ...(d[id] ?? { status: "", note: "" }), ...patch },
-    }));
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!rows) return [];
+    if (q === "") return rows;
+    return rows.filter((r) =>
+      [r.code, r.requester_name, r.site, r.division ?? "", prStatusLabel(r.status)]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [rows, search]);
 
-  const run = async (id: number, fn: () => Promise<unknown>) => {
-    setBusy(id);
-    setError("");
+  const sorted = useMemo(() => {
+    const dir = sortDir === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      const x = sortKey === "status" ? prStatusLabel(a.status) : a[sortKey];
+      const y = sortKey === "status" ? prStatusLabel(b.status) : b[sortKey];
+      if (typeof x === "number" && typeof y === "number") return (x - y) * dir;
+      return (
+        String(x ?? "").localeCompare(String(y ?? ""), "id", { numeric: true }) *
+        dir
+      );
+    });
+  }, [filtered, sortKey, sortDir]);
+
+  const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const cur = Math.min(page, pages - 1);
+  const start = cur * pageSize;
+  const shown = sorted.slice(start, start + pageSize);
+
+  const toggleSort = (key: SortKey) => {
+    if (key === sortKey) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+    setPage(0);
+  };
+
+  const th = (label: string, key: SortKey) => (
+    <th
+      className={"sortable" + (sortKey === key ? " sort-" + sortDir : "")}
+      onClick={() => toggleSort(key)}
+    >
+      {label}
+    </th>
+  );
+
+  const openEdit = (r: PrAdminItem) => {
+    setEdit(r);
+    setEditStatus("");
+    setEditNote("");
+    setModalErr("");
+  };
+
+  const saveEdit = async () => {
+    if (!edit || !editStatus) return;
+    setBusy(true);
+    setModalErr("");
     try {
-      await fn();
-      setDrafts((d) => {
-        const n = { ...d };
-        delete n[id];
-        return n;
-      });
-      load();
+      await setPrStatus(edit.id, editStatus as PrStatus, editNote.trim() || null);
+      const id = edit.id;
+      const goMemo = editStatus === "to_finance";
+      setEdit(null);
+      if (goMemo) {
+        navigate("/procurement/memo/" + id);
+      } else {
+        load();
+      }
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Gagal menyimpan");
+      setModalErr(e instanceof ApiError ? e.message : "Gagal menyimpan");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
   return (
     <div className="page assets-page">
       <h1>Procurement</h1>
-      <div className="toolbar">
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+      <div className="toolbar dt-toolbar">
+        <input
+          type="search"
+          className="dt-search"
+          placeholder="Cari kode, peminta, site, divisi, status..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
+        />
+        <select
+          value={filter}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            setPage(0);
+          }}
+        >
           <option value="">Semua status</option>
           {FILTERS.map((s) => (
             <option key={s} value={s}>
@@ -89,139 +182,180 @@ export default function ProcurementPage() {
         </select>
       </div>
       {error && <p className="error">{error}</p>}
-      {rows && rows.length === 0 && (
-        <p className="um-empty">Tidak ada permintaan.</p>
-      )}
-      {rows && rows.length > 0 && (
+      {rows === null && !error && <p className="um-empty">Memuat...</p>}
+      {rows !== null && (
         <div className="card table-wrap">
-          <table className="table">
+          <table className="table dt-table">
             <thead>
               <tr>
-                <th>Kode</th>
-                <th>Tanggal</th>
-                <th>Peminta</th>
-                <th>Site</th>
-                <th>Barang</th>
-                <th>Estimasi</th>
-                <th>Status</th>
-                <th>Dana</th>
-                <th>Ubah status</th>
+                {th("Kode", "code")}
+                {th("Tanggal", "created_at")}
+                {th("Peminta", "requester_name")}
+                {th("Site", "site")}
+                {th("Barang", "item_count")}
+                {th("Estimasi", "est_total")}
+                {th("Status", "status")}
+                <th>Memo</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
-                const d = drafts[r.id];
-                const nexts = NEXT[r.status];
-                return (
-                  <tr key={r.id}>
-                    <td>
-                      <Link to={"/permintaan/riwayat/" + r.id}>{r.code}</Link>
-                    </td>
-                    <td>{fmtDate(r.created_at)}</td>
-                    <td>{r.requester_name}</td>
-                    <td>{r.site}</td>
-                    <td>{r.item_count}</td>
-                    <td>{r.est_total > 0 ? rupiah(r.est_total) : "-"}</td>
-                    <td>
-                      <span className={prBadgeClass(r.status)}>
-                        {prStatusLabel(r.status)}
-                      </span>
-                      {r.status_note && (
-                        <div className="pr-note">{r.status_note}</div>)}
-{(r.status === "to_finance" || r.status === "awaiting_director") && (<div><Link to={"/procurement/memo/" + r.id}>Cetak memo</Link></div>)}
-                    </td>
-                    <td>
-                      {r.status === "cancelled" ? (
-                        "-"
-                      ) : (
-                        <div className="pr-actions">
-                          <select
-                            value={r.funding_mode ?? ""}
-                            disabled={busy === r.id}
-                            onChange={(e) =>
-                              run(r.id, () =>
-                                setPrFunding(r.id, {
-                                  funding_mode:
-                                    e.target.value === ""
-                                      ? null
-                                      : (e.target.value as "advance" | "reimburse"),
-                                }),
-                              )
-                            }
-                          >
-                            <option value="">Belum ditentukan</option>
-                            <option value="advance">Dicairkan dulu</option>
-                            <option value="reimburse">Reimburse</option>
-                          </select>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={r.funding_done}
-                              disabled={busy === r.id || !r.funding_mode}
-                              onChange={(e) =>
-                                run(r.id, () =>
-                                  setPrFunding(r.id, {
-                                    funding_done: e.target.checked,
-                                  }),
-                                )
-                              }
-                            />{" "}
-                            Selesai
-                          </label>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {nexts.length === 0 ? (
-                        "-"
-                      ) : (
-                        <div className="pr-actions">
-                          <select
-                            value={d?.status ?? ""}
-                            onChange={(e) =>
-                              setDraft(r.id, { status: e.target.value })
-                            }
-                          >
-                            <option value="">Pilih status...</option>
-                            {nexts.map((s) => (
-                              <option key={s} value={s}>
-                                {prStatusLabel(s)}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            type="text"
-                            placeholder={
-                              d?.status === "revision"
-                                ? "Catatan revisi (wajib)"
-                                : "Catatan (opsional)"
-                            }
-                            value={d?.note ?? ""}
-                            onChange={(e) =>
-                              setDraft(r.id, { note: e.target.value })
-                            }
-                          />
-                          <button
-                            type="button"
-                            disabled={
-                              busy === r.id ||
-                              !d?.status ||
-                              (d.status === "revision" && !d.note.trim())
-                            }
-                            onClick={() =>
-                              run(r.id, async () => { await setPrStatus(r.id, d!.status as PrStatus, d!.note.trim() || null); if (d!.status === "to_finance") navigate("/procurement/memo/" + r.id); })
-                            }
-                          >
-                            Simpan
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="um-empty">
+                    Tidak ada permintaan.
+                  </td>
+                </tr>
+              )}
+              {shown.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Link to={"/permintaan/riwayat/" + r.id}>{r.code}</Link>
+                  </td>
+                  <td>{fmtDate(r.created_at)}</td>
+                  <td>{r.requester_name}</td>
+                  <td>{r.site}</td>
+                  <td>{r.item_count}</td>
+                  <td>{r.est_total > 0 ? rupiah(r.est_total) : "-"}</td>
+                  <td className="wrap">
+                    <span className={prBadgeClass(r.status)}>
+                      {prStatusLabel(r.status)}
+                    </span>
+                    {r.status_note && (
+                      <div className="pr-note">{r.status_note}</div>
+                    )}
+                  </td>
+                  <td>
+                    {MEMO_STATUSES.includes(r.status) ? (
+                      <Link className="btn-pdf" to={"/procurement/memo/" + r.id}>
+                        <PdfIcon size={16} /> Cetak memo
+                      </Link>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                  <td>
+                    {NEXT[r.status].length === 0 ? (
+                      "-"
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-label"
+                        onClick={() => openEdit(r)}
+                      >
+                        Ubah status
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
+          <div className="dt-footer">
+            <div>
+              {sorted.length === 0
+                ? "0 data"
+                : "Menampilkan " +
+                  (start + 1) +
+                  "-" +
+                  Math.min(start + pageSize, sorted.length) +
+                  " dari " +
+                  sorted.length}
+            </div>
+            <div className="dt-pager">
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(0);
+                }}
+              >
+                {[10, 25, 50, 100].map((n) => (
+                  <option key={n} value={n}>
+                    {n} per halaman
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={cur === 0}
+                onClick={() => setPage(cur - 1)}
+              >
+                Sebelumnya
+              </button>
+              <span>
+                Hal {cur + 1} / {pages}
+              </span>
+              <button
+                type="button"
+                disabled={cur >= pages - 1}
+                onClick={() => setPage(cur + 1)}
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {edit && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !busy && setEdit(null)}
+        >
+          <div
+            className="modal-box"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Ubah status {edit.code}</h2>
+            <p>
+              Status sekarang:{" "}
+              <span className={prBadgeClass(edit.status)}>
+                {prStatusLabel(edit.status)}
+              </span>
+            </p>
+            <label className="form-field">
+              Status baru
+              <select
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value)}
+              >
+                <option value="">Pilih status...</option>
+                {NEXT[edit.status].map((s) => (
+                  <option key={s} value={s}>
+                    {prStatusLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-field">
+              {editStatus === "revision" ? "Catatan revisi (wajib)" : "Catatan (opsional)"}
+              <input
+                type="text"
+                maxLength={500}
+                value={editNote}
+                onChange={(e) => setEditNote(e.target.value)}
+              />
+            </label>
+            {modalErr && <p className="error">{modalErr}</p>}
+            <div className="modal-actions">
+              <button type="button" disabled={busy} onClick={() => setEdit(null)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn-receive"
+                disabled={
+                  busy || !editStatus || (editStatus === "revision" && !editNote.trim())
+                }
+                onClick={saveEdit}
+              >
+                Simpan
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

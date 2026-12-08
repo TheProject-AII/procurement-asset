@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { getPr } from "../api/pr";
 import type { PrDetail } from "../api/pr";
 import { fmtDate, rupiah } from "./prStatus";
+import PdfIcon from "../components/PdfIcon";
 
 export default function MemoFinancePage() {
   const { id } = useParams();
@@ -43,9 +44,7 @@ export default function MemoFinancePage() {
     <div className="page">
       <div className="memo-actions">
         <Link to="/procurement">Kembali ke Procurement</Link>
-        <button type="button" onClick={() => window.print()}>
-          Cetak
-        </button>
+        <button type="button" className="btn-pdf" onClick={() => window.print()}><PdfIcon size={18} /> Cetak / Simpan PDF</button>
       </div>
 
       <div className="memo-sheet">
