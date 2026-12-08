@@ -6,6 +6,14 @@ import type { AssetListItem, AssetSortKey, Paginated } from "../types/api";
 
 const LIMIT = 20;
 const ENTITIES = ["MUI", "GTP", "MAK", "AII"];
+const CATEGORIES: [string, string][] = [
+  ["BLD", "Building Facilities"],
+  ["ELC", "Electronics"],
+  ["FUR", "Office Furniture"],
+  ["HW", "IT Hardware"],
+  ["OFF", "Office Equipment"],
+  ["VEH", "Vehicle"],
+];
 const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
 const rupiah = new Intl.NumberFormat("id-ID");
 
@@ -29,6 +37,7 @@ export default function AssetsPage() {
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [entity, setEntity] = useState("");
+  const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState<AssetSortKey | "">("");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
@@ -54,7 +63,7 @@ export default function AssetsPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const key = JSON.stringify({ page, q, entity, status, sort, dir });
+  const key = JSON.stringify({ page, q, entity, category, status, sort, dir });
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +72,7 @@ export default function AssetsPage() {
       limit: LIMIT,
       q,
       entity,
+      category,
       status,
       sort: sort || undefined,
       dir,
@@ -79,7 +89,7 @@ export default function AssetsPage() {
     return () => {
       cancelled = true;
     };
-  }, [key, page, q, entity, status, sort, dir]);
+  }, [key, page, q, entity, category, status, sort, dir]);
 
   // Klik 1: naik, klik 2: turun, klik 3: kembali ke urutan awal
   const toggleSort = (col: AssetSortKey) => {
@@ -123,6 +133,20 @@ export default function AssetsPage() {
           {ENTITIES.map((x) => (
             <option key={x} value={x}>
               {x}
+            </option>
+          ))}
+        </select>
+        <select
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Semua kategori</option>
+          {CATEGORIES.map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
             </option>
           ))}
         </select>
