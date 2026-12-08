@@ -70,7 +70,8 @@ export default function AppLayout() {
           )}
           {user?.role === "peminta" && (<><NavLink to="/permintaan" end>Permintaan Barang</NavLink><NavLink to="/permintaan/riwayat">Riwayat Permintaan</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
 {(user?.role === "procurement" || user?.role === "admin") && (<><NavLink to="/procurement">Procurement</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
-{user?.role !== "peminta" && <NavLink to="/opname">Stok Opname</NavLink>}
+{user?.role !== "peminta" && <NavLink to="/opname" end>Stok Opname</NavLink>}
+          {(user?.role === "so" || user?.role === "procurement" || user?.role === "admin") && <NavLink to="/opname/laporan">Laporan SO</NavLink>}
           {(user?.role === "admin" || user?.role === "procurement") && (
             <>
               <div className="menu-group">Master</div>
