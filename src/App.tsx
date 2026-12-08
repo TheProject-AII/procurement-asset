@@ -13,6 +13,7 @@ import PermintaanPage from "./pages/PermintaanPage";
 import RiwayatPermintaanPage from "./pages/RiwayatPermintaanPage";
 import DetailPermintaanPage from "./pages/DetailPermintaanPage";
 import ProcurementPage from "./pages/ProcurementPage";
+import StokPage from "./pages/StokPage";
 import MemoFinancePage from "./pages/MemoFinancePage";
 import LoginPage from "./pages/LoginPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
@@ -37,6 +38,7 @@ function App() {
 <Route path="/permintaan/riwayat" element={<RiwayatPermintaanPage />} />
 <Route path="/permintaan/riwayat/:id" element={<DetailPermintaanPage />} />
 <Route path="/procurement" element={<ProcurementPage />} />
+<Route path="/stok" element={<StokPage />} />
 <Route path="/procurement/memo/:id" element={<MemoFinancePage />} />
               <Route path="/opname/:code" element={<EditAssetPage opname />} />
             </Route>

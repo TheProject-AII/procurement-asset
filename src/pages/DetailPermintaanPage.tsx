@@ -36,7 +36,7 @@ export default function DetailPermintaanPage() {
 
   const canFund =
     (user?.role === "procurement" || user?.role === "admin") &&
-    (pr?.status === "approved" || pr?.status === "purchased");
+    (pr?.status === "to_finance" || pr?.status === "awaiting_director" || pr?.status === "approved" || pr?.status === "purchased");
 
   const saveFunding = async (body: {
     funding_mode?: "advance" | "reimburse" | null;
@@ -235,7 +235,7 @@ export default function DetailPermintaanPage() {
       </div>
       <p className="pr-total">Total estimasi: {total > 0 ? rupiah(total) : "-"}</p>
 
-      {["approved", "purchased", "received"].includes(pr.status) && (
+      {["to_finance", "awaiting_director", "approved", "purchased", "received"].includes(pr.status) && (
         <div className="card pr-funding">
           <div className="pr-funding-label">Dana pembelian</div>
           {canFund ? (

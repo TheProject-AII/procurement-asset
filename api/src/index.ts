@@ -8,6 +8,7 @@ import { denySo, soGuard } from "./soGuard.js";
 import { denyRoles } from "./roleGuard.js";
 import { prRouter } from "./routes/purchaseRequests.js";
 import { prAdminRouter } from "./routes/procurementPr.js";
+import { stockRouter } from "./routes/stock.js";
 import { opnameRouter } from "./routes/opname.js";
 import { requireAdmin, usersRouter } from "./routes/users.js";
 import { vendorsRouter } from "./routes/vendors.js";
@@ -44,6 +45,7 @@ app.use("/api/users", requireAuth, usersRouter);
 app.use("/api/vendors", requireAuth, requireAdmin, vendorsRouter);
 app.use("/api/pr", requireAuth, denySo, prRouter);
 app.use("/api/pr-admin", requireAuth, denySo, prAdminRouter);
+app.use("/api/stock", requireAuth, denySo, stockRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

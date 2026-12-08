@@ -590,7 +590,7 @@ assetsRouter.patch("/:code", async (req, res) => {
         "SELECT role, is_active FROM users WHERE id = ?",
         [(res.locals.user as { id: number }).id],
       );
-      if (me.length === 0 || !me[0].is_active || me[0].role !== "admin") {
+      if (me.length === 0 || !me[0].is_active || !["admin", "procurement"].includes(me[0].role as string)) {
         await conn.rollback();
         res
           .status(403)

@@ -141,7 +141,7 @@ export default function ProcurementPage() {
       const goMemo = editStatus === "to_finance";
       setEdit(null);
       if (goMemo) {
-        navigate("/procurement/memo/" + id);
+        navigate("/permintaan/riwayat/" + id);
       } else {
         load();
       }
@@ -226,12 +226,12 @@ export default function ProcurementPage() {
                     )}
                   </td>
                   <td>
-                    {MEMO_STATUSES.includes(r.status) ? (
+                    {MEMO_STATUSES.includes(r.status) && r.funding_mode ? (
                       <Link className="btn-pdf" to={"/procurement/memo/" + r.id}>
                         <PdfIcon size={16} /> Cetak memo
                       </Link>
                     ) : (
-                      "-"
+                      MEMO_STATUSES.includes(r.status) ? (<Link to={"/permintaan/riwayat/" + r.id}>Atur dana dulu</Link>) : ("-")
                     )}
                   </td>
                   <td>

@@ -197,7 +197,7 @@ export default function VendorsPage() {
     });
   }, [vendors, query, sortKey, sortDir]);
 
-  if (user?.role !== "admin") return <Navigate to="/" replace />;
+  if (user?.role !== "admin" && user?.role !== "procurement") return <Navigate to="/" replace />;
 
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const curPage = Math.min(page, pageCount);
