@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { getDashboardSummary } from "../api/dashboard";
-import { formatNumber, formatRupiahShort } from "../lib/format";
+import { formatNumber, formatRupiahFull, formatRupiahShort } from "../lib/format";
 import type { CountItem, DashboardSummary, YearCost } from "../types/api";
 
 function Kpi({
@@ -159,12 +159,13 @@ export default function DashboardPage() {
             <Kpi label="Jumlah aset" value={formatNumber(data.asset_count)} />
             <Kpi
               label="Total biaya pengadaan"
-              value={formatRupiahShort(data.total_purchase_price)}
+              value={formatRupiahFull(data.total_purchase_price)}
               note={`dari ${formatNumber(data.valued_count)} aset yang datanya lengkap`}
             />
             <Kpi
               label="Total nilai buku"
-              value={formatRupiahShort(data.total_book_value)}
+              value={formatRupiahFull(data.total_book_value)}
+              note={"harga beli \u2212 (harga beli \u00f7 umur manfaat) \u00d7 lama dipakai"}
             />
             <Kpi
               label="Data belum lengkap"
@@ -189,7 +190,7 @@ export default function DashboardPage() {
               <Kpi
                 key={d.name}
                 label={"Divisi " + d.name}
-                value={formatRupiahShort(d.total)}
+                value={formatRupiahFull(d.total)}
                 note={
                   data.total_purchase_price > 0
                     ? ((d.total / data.total_purchase_price) * 100)

@@ -1541,3 +1541,10 @@ a.btn-receive { display: inline-block; text-decoration: none; padding: 5px 14px;
   border-color: #15803d;
   color: #fff;
 }
+
+/* stok awal */
+.stok-add { display: grid; gap: 12px; margin: 12px 0; }
+.stok-add label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.stok-add input, .stok-add select { width: 100%; box-sizing: border-box; }
+.stok-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dt-toolbar .btn-receive { margin-left: auto; }

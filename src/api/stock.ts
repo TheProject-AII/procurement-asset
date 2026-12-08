@@ -32,3 +32,17 @@ export const reduceStock = (id: number, qty: number, note?: string) =>
     qty,
     note: note ?? null,
   });
+
+export interface OpeningStockInput {
+  entity_id: number;
+  site: string;
+  item_name: string;
+  unit: string;
+  qty: number;
+}
+
+export const addOpeningStock = (input: OpeningStockInput) =>
+  apiPost<{ ok: boolean; id: number; qty: number }>(
+    "/api/stock/opening",
+    input,
+  );

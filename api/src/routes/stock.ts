@@ -64,6 +64,67 @@ stockRouter.get("/:id/movements", async (req, res) => {
   });
 });
 
+const openingSchema = z.object({
+  entity_id: z.number().int().positive(),
+  site: z.string().trim().min(1).max(30),
+  item_name: z.string().trim().min(1).max(100),
+  unit: z.string().trim().min(1).max(20),
+  qty: z.number().positive().max(1000000),
+});
+
+stockRouter.post("/opening", async (req, res) => {
+  const me = res.locals.user as SessionUser;
+  if (me.role !== "peminta") {
+    res.status(403).json({ error: "Hanya peminta yang dapat menambah stok awal" });
+    return;
+  }
+  const parsed = openingSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Data tidak valid", issues: parsed.error.issues });
+    return;
+  }
+  const d = parsed.data;
+  const conn = await pool.getConnection();
+  try {
+    const [ent] = await conn.query<RowDataPacket[]>(
+      "SELECT id FROM entities WHERE id = ?",
+      [d.entity_id],
+    );
+    const [loc] = await conn.query<RowDataPacket[]>(
+      "SELECT id FROM locations WHERE name = ?",
+      [d.site],
+    );
+    if (ent.length === 0 || loc.length === 0) {
+      res.status(400).json({ error: "Perusahaan atau site tidak ditemukan" });
+      return;
+    }
+    await conn.beginTransaction();
+    const [ins] = await conn.query<ResultSetHeader>(
+      `INSERT INTO stock_items (entity_id, site, item_name, unit, qty)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE qty = qty + ?, id = LAST_INSERT_ID(id)`,
+      [d.entity_id, d.site, d.item_name, d.unit, d.qty, d.qty],
+    );
+    const stockId = Number(ins.insertId);
+    await conn.query(
+      `INSERT INTO stock_movements
+         (stock_item_id, move_type, change_qty, note, created_by)
+       VALUES (?, 'in', ?, 'Stok awal', ?)`,
+      [stockId, d.qty, me.id],
+    );
+    const [cur] = await conn.query<RowDataPacket[]>(
+      "SELECT qty FROM stock_items WHERE id = ?",
+      [stockId],
+    );
+    await conn.commit();
+    res.status(201).json({ ok: true, id: stockId, qty: Number(cur[0].qty) });
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  } finally {
+    conn.release();
+  }
+});
 const useSchema = z.object({
   qty: z.number().positive().max(1000000),
   note: z.string().trim().max(200).nullable().optional(),
