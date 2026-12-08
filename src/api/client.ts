@@ -44,3 +44,5 @@ export const apiPost = <T>(path: string, body?: unknown) =>
 
 export const apiPatch = <T>(path: string, body?: unknown) =>
   request<T>(path, "PATCH", body);
+
+export const apiDelete = <T>(path: string) => request<T>(path, "DELETE");

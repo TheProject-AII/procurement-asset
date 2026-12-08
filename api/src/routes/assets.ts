@@ -15,6 +15,7 @@ import {
   putPhoto,
 } from "../photoStorage.js";
 import { isValidAssetCode } from "../lib/assetCode.js";
+import { allowRoles } from "../roleGuard.js";
 
 export const assetsRouter = Router();
 
@@ -496,6 +497,52 @@ assetsRouter.delete("/:code/photos/:slot", async (req, res) => {
   );
   res.json({ ok: true });
 });
+assetsRouter.delete(
+  "/:code",
+  allowRoles("admin", "procurement"),
+  async (req, res) => {
+    const code = String(req.params.code).toUpperCase();
+    if (!isValidAssetCode(code)) {
+      res.status(400).json({ error: "Format kode aset tidak valid" });
+      return;
+    }
+    const [rows] = await pool.query<RowDataPacket[]>(
+      "SELECT id FROM assets WHERE asset_code = ?",
+      [code],
+    );
+    if (rows.length === 0) {
+      res.status(404).json({ error: "Aset tidak ditemukan" });
+      return;
+    }
+    const id = rows[0].id as number;
+    try {
+      const [photos] = await pool.query<RowDataPacket[]>(
+        "SELECT object_key FROM asset_photos WHERE asset_id = ?",
+        [id],
+      );
+      if (photos.length > 0) {
+        if (!isPhotoStorageConfigured()) {
+          res.status(503).json({ error: "Penyimpanan foto belum dikonfigurasi" });
+          return;
+        }
+        for (const p of photos) {
+          await deletePhoto(p.object_key as string);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      res.status(502).json({ error: "Gagal menghapus foto dari penyimpanan" });
+      return;
+    }
+    try {
+      await pool.query("DELETE FROM assets WHERE id = ?", [id]);
+      res.json({ ok: true, asset_code: code });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: "Gagal menghapus aset" });
+    }
+  },
+);
 async function rememberBrand(name: string): Promise<void> {
   const n = name.trim();
   if (!n) return;
