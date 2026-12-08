@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
-import { listStock, listStockMoves, reduceStock } from "../api/stock";
+import { addOpeningStock, listStock, listStockMoves, reduceStock } from "../api/stock";
+import { getPrMaster } from "../api/pr";
+import type { PrMaster } from "../api/pr";
 import type { StockItem, StockMove } from "../api/stock";
 import { fmtDateTime } from "./prStatus";
 import { useAuth } from "../auth/auth-context";
@@ -129,6 +131,62 @@ export default function StokPage() {
     }
   };
 
+  const isPeminta = user?.role === "peminta";
+  const [openAdd, setOpenAdd] = useState(false);
+  const [master, setMaster] = useState<PrMaster | null>(null);
+  const EMPTY_ADD = { entity_id: "", site: "", item_name: "", unit: "", qty: "" };
+  const [af, setAf] = useState(EMPTY_ADD);
+  const [addErr, setAddErr] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const names = useMemo(
+    () => Array.from(new Set((rows ?? []).map((r) => r.item_name))).sort(),
+    [rows],
+  );
+
+  const openAddDlg = () => {
+    setAf(EMPTY_ADD);
+    setAddErr("");
+    setOpenAdd(true);
+    if (!master) {
+      getPrMaster()
+        .then(setMaster)
+        .catch((e) =>
+          setAddErr(e instanceof ApiError ? e.message : "Gagal memuat data master"),
+        );
+    }
+  };
+
+  const submitAdd = async () => {
+    const qty = Number(af.qty);
+    if (!af.entity_id || !af.site || !af.item_name.trim() || !af.unit) {
+      setAddErr("Lengkapi perusahaan, site, nama barang, dan satuan");
+      return;
+    }
+    if (!(qty > 0)) {
+      setAddErr("Jumlah harus lebih dari 0");
+      return;
+    }
+    setAdding(true);
+    setAddErr("");
+    try {
+      await addOpeningStock({
+        entity_id: Number(af.entity_id),
+        site: af.site,
+        item_name: af.item_name.trim(),
+        unit: af.unit,
+        qty,
+      });
+      const fresh = await listStock();
+      setRows(fresh.data);
+      setOpenAdd(false);
+    } catch (e) {
+      setAddErr(e instanceof ApiError ? e.message : "Gagal menyimpan stok awal");
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const openMoves = (r: StockItem) => {
     setView(r);
     setMoves(null);
@@ -182,6 +240,7 @@ export default function StokPage() {
             </option>
           ))}
         </select>
+      {isPeminta && (<button type="button" className="btn-receive" onClick={openAddDlg}>Tambah stok awal</button>)}
       </div>
       {error && <p className="error">{error}</p>}
       {useErr && <p className="error">{useErr}</p>}
@@ -205,7 +264,7 @@ export default function StokPage() {
                 <tr>
                   <td colSpan={canUse ? 7 : 6} className="um-empty">
                     {rows.length === 0
-                      ? "Belum ada stok. Stok bertambah otomatis saat barang habis pakai diterima."
+                      ? "Belum ada stok. Stok bertambah saat barang habis pakai diterima, atau lewat Tambah stok awal."
                       : "Tidak ada data yang cocok."}
                   </td>
                 </tr>
@@ -298,6 +357,105 @@ export default function StokPage() {
                 onClick={() => setPage(cur + 1)}
               >
                 Berikutnya
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {openAdd && (
+        <div className="modal-backdrop" onClick={() => setOpenAdd(false)}>
+          <div
+            className="modal-box stok-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Tambah stok awal</h2>
+            <p>Untuk barang yang sudah ada sebelum sistem ini dipakai.</p>
+            {addErr && <p className="error">{addErr}</p>}
+            <div className="stok-add">
+              <label>
+                <span>Perusahaan</span>
+                <select
+                  value={af.entity_id}
+                  onChange={(e) => setAf({ ...af, entity_id: e.target.value })}
+                >
+                  <option value="">Pilih perusahaan</option>
+                  {(master?.entities ?? []).map((en) => (
+                    <option key={en.id} value={en.id}>
+                      {en.code} - {en.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Site</span>
+                <select
+                  value={af.site}
+                  onChange={(e) => setAf({ ...af, site: e.target.value })}
+                >
+                  <option value="">Pilih site</option>
+                  {(master?.sites ?? []).map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Nama barang</span>
+                <input
+                  type="text"
+                  list="stok-names"
+                  maxLength={100}
+                  value={af.item_name}
+                  onChange={(e) => setAf({ ...af, item_name: e.target.value })}
+                />
+                <datalist id="stok-names">
+                  {names.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+              </label>
+              <div className="stok-add-row">
+                <label>
+                  <span>Jumlah</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={af.qty}
+                    onChange={(e) => setAf({ ...af, qty: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>Satuan</span>
+                  <select
+                    value={af.unit}
+                    onChange={(e) => setAf({ ...af, unit: e.target.value })}
+                  >
+                    <option value="">Pilih satuan</option>
+                    {(master?.units ?? []).map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button type="button" onClick={() => setOpenAdd(false)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn-receive"
+                disabled={adding}
+                onClick={submitAdd}
+              >
+                {adding ? "Menyimpan..." : "Simpan"}
               </button>
             </div>
           </div>

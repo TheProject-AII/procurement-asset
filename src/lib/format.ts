@@ -9,3 +9,7 @@ export function formatRupiahShort(n: number): string {
   if (abs >= 1e6) return `Rp ${Math.round(n / 1e6).toLocaleString("id-ID")} jt`;
   return `Rp ${idNumber.format(Math.round(n))}`;
 }
+
+export function formatRupiahFull(n: number): string {
+  return `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+}
