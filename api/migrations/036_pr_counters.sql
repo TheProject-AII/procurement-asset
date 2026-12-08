@@ -1,0 +1,1 @@
+CREATE TABLE pr_counters (entity_id SMALLINT UNSIGNED NOT NULL PRIMARY KEY, last_seq INT UNSIGNED NOT NULL, CONSTRAINT fk_prc_entity FOREIGN KEY (entity_id) REFERENCES entities (id)) ENGINE=InnoDB

@@ -15,7 +15,7 @@ export async function requireAdmin(_req: Request, res: Response, next: NextFunct
     "SELECT role, is_active FROM users WHERE id = ?",
     [me.id],
   );
-  if (rows.length === 0 || !rows[0].is_active || rows[0].role !== "admin") {
+  if (rows.length === 0 || !rows[0].is_active || !["admin", "procurement"].includes(rows[0].role as string)) {
     res
       .status(403)
       .json({ error: "Hanya admin yang boleh mengelola pengguna" });
@@ -31,14 +31,14 @@ const passwordSchema = z.string().min(10).max(72);
 const createSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(190),
   name: z.string().trim().min(1).max(100),
-  role: z.enum(["admin", "staff", "so"]).default("staff"),
+  role: z.enum(["admin", "staff", "so", "peminta", "procurement"]).default("staff"),
   password: passwordSchema,
 });
 
 const updateSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    role: z.enum(["admin", "staff", "so"]).optional(),
+    role: z.enum(["admin", "staff", "so", "peminta", "procurement"]).optional(),
     is_active: z.boolean().optional(),
     password: passwordSchema.optional(),
   })
@@ -106,7 +106,7 @@ usersRouter.patch("/:id", async (req, res) => {
   }
   const d = parsed.data;
   const me = res.locals.user as SessionUser;
-  if (id === me.id && (d.is_active === false || (d.role !== undefined && d.role !== "admin"))) {
+  if (id === me.id && (d.is_active === false || (d.role !== undefined && d.role !== "admin" && d.role !== "procurement"))) {
     res.status(400).json({
       error: "Tidak bisa menonaktifkan atau menurunkan akun sendiri",
     });

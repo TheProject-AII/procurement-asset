@@ -5,6 +5,10 @@ import cookieParser from "cookie-parser";
 import { pool } from "./db.js";
 import { requireAuth } from "./auth.js";
 import { denySo, soGuard } from "./soGuard.js";
+import { denyRoles } from "./roleGuard.js";
+import { prRouter } from "./routes/purchaseRequests.js";
+import { prAdminRouter } from "./routes/procurementPr.js";
+import { stockRouter } from "./routes/stock.js";
 import { opnameRouter } from "./routes/opname.js";
 import { requireAdmin, usersRouter } from "./routes/users.js";
 import { vendorsRouter } from "./routes/vendors.js";
@@ -35,10 +39,13 @@ app.use("/api", (_req, res, next) => {
 });
 app.use("/api/auth", authRouter);
 app.use("/api/public", publicAssetsRouter);
-app.use("/api/assets", requireAuth, soGuard, opnameRouter, assetsRouter);
-app.use("/api/dashboard", requireAuth, denySo, dashboardRouter);
+app.use("/api/assets", requireAuth, denyRoles("peminta"), soGuard, opnameRouter, assetsRouter);
+app.use("/api/dashboard", requireAuth, denySo, denyRoles("peminta"), dashboardRouter);
 app.use("/api/users", requireAuth, usersRouter);
 app.use("/api/vendors", requireAuth, requireAdmin, vendorsRouter);
+app.use("/api/pr", requireAuth, denySo, prRouter);
+app.use("/api/pr-admin", requireAuth, denySo, prAdminRouter);
+app.use("/api/stock", requireAuth, denySo, stockRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

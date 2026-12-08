@@ -106,7 +106,7 @@ export default function UsersPage() {
     });
   }, [users, query, sortKey, sortDir]);
 
-  if (user?.role !== "admin") return <Navigate to="/" replace />;
+  if (user?.role !== "admin" && user?.role !== "procurement") return <Navigate to="/" replace />;
 
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const curPage = Math.min(page, pageCount);
@@ -281,7 +281,7 @@ export default function UsersPage() {
                     >
                       <option value="staff">Staff</option>
                       <option value="admin">Administrator</option>
-                <option value="so">Petugas SO</option>
+                <option value="so">Petugas SO</option><option value="peminta">Peminta</option><option value="procurement">Procurement</option>
                     </select>
                   </td>
                   <td>{u.is_active ? "Aktif" : "Nonaktif"}</td>
@@ -417,7 +417,7 @@ export default function UsersPage() {
               >
                 <option value="staff">Staff</option>
                 <option value="admin">Administrator</option>
-                <option value="so">Petugas SO</option>
+                <option value="so">Petugas SO</option><option value="peminta">Peminta</option><option value="procurement">Procurement</option>
               </select>
             </label>
             <label className="form-field">

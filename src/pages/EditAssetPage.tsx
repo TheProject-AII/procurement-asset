@@ -65,7 +65,7 @@ export default function EditAssetPage({
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === "admin" || user?.role === "procurement";
   const { code = "" } = useParams();
   const [detail, setDetail] = useState<AssetDetail | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
