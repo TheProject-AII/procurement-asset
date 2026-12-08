@@ -25,7 +25,7 @@ const createAssetSchema = z.object({
     .transform((s) => s.toUpperCase()),
   category: z
     .string()
-    .length(3)
+    .min(2).max(3)
     .transform((s) => s.toUpperCase()),
   division: z.string().min(1).max(10),
   location: z.string().min(1).max(100),
@@ -40,6 +40,7 @@ const createAssetSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   purchase_price: z.number().nonnegative().optional(),
+  pr_item_id: z.number().int().positive().optional(),
   useful_life_years: z.number().int().min(1).max(50).optional(),
   status: z
     .enum(["Active", "Repair", "Borrowed", "Disposed", "Lost"])
@@ -107,6 +108,30 @@ assetsRouter.post("/", async (req, res) => {
     const codeDate = purchaseParts
       ? new Date(purchaseParts[0], purchaseParts[1] - 1, 1)
       : new Date();
+    if (d.pr_item_id !== undefined) {
+      const [pi] = await conn.query<RowDataPacket[]>(
+        `SELECT i.qty, i.item_type, p.status,
+                (SELECT COUNT(*) FROM assets a WHERE a.pr_item_id = i.id) AS used
+           FROM purchase_request_items i
+           JOIN purchase_requests p ON p.id = i.request_id
+          WHERE i.id = ? FOR UPDATE`,
+        [d.pr_item_id],
+      );
+      if (!pi[0] || pi[0].item_type !== "asset" || pi[0].status !== "received") {
+        await conn.rollback();
+        res.status(422).json({
+          error: "Item PR tidak valid atau barang belum diterima",
+        });
+        return;
+      }
+      if (Number(pi[0].used) >= Number(pi[0].qty)) {
+        await conn.rollback();
+        res.status(422).json({
+          error: "Semua unit item PR ini sudah didaftarkan",
+        });
+        return;
+      }
+    }
     const assetCode = await nextAssetCode(
       conn,
       ent[0] as Ref,
@@ -117,8 +142,8 @@ assetsRouter.post("/", async (req, res) => {
       `INSERT INTO assets
         (asset_code, code_provisional, legacy_asset_id, entity_id, category_id, division_id, location_id,
          asset_name, brand, model, serial_number, user_pic, employee_id, purchase_date, purchase_price,
-         useful_life_years, status, asset_condition, remarks)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         useful_life_years, status, asset_condition, remarks, pr_item_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         assetCode,
         provisional ? 1 : 0,
@@ -139,6 +164,7 @@ assetsRouter.post("/", async (req, res) => {
         d.status ?? "Active",
         d.asset_condition ?? "Good",
         d.remarks ?? null,
+        d.pr_item_id ?? null,
       ],
     );
     await conn.commit();

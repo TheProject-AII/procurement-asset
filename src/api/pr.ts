@@ -121,6 +121,8 @@ export type PrAdminItem = {
   division: string | null;
   item_count: number;
   est_total: number;
+  asset_qty: number;
+  asset_done: number;
 };
 
 const ADMIN_BASE = "/api/pr-admin";
@@ -137,3 +139,24 @@ export const setPrFunding = (
   id: number,
   body: { funding_mode?: "advance" | "reimburse" | null; funding_done?: boolean },
 ) => apiPatch<{ ok: boolean }>(ADMIN_BASE + "/" + id + "/funding", body);
+
+export interface PrAssetsInfo {
+  pr: {
+    id: number;
+    code: string;
+    status: string;
+    site: string;
+    entity_code: string;
+    division_code: string | null;
+  };
+  items: {
+    id: number;
+    item_name: string;
+    qty: number;
+    est_price: number | null;
+    assets: { id: number; asset_code: string }[];
+  }[];
+}
+
+export const getPrAssets = (id: number) =>
+  apiGet<PrAssetsInfo>(BASE + "/" + id + "/assets");

@@ -46,6 +46,11 @@ prAdminRouter.get("/", async (req, res) => {
             u.name AS requester_name, d.code AS division,
             (SELECT COUNT(*) FROM purchase_request_items i
                WHERE i.request_id = p.id) AS item_count,
+            (SELECT COALESCE(SUM(i.qty), 0) FROM purchase_request_items i
+               WHERE i.request_id = p.id AND i.item_type = 'asset') AS asset_qty,
+            (SELECT COUNT(*) FROM assets a
+               JOIN purchase_request_items i ON i.id = a.pr_item_id
+               WHERE i.request_id = p.id) AS asset_done,
             (SELECT COALESCE(SUM(i.qty * i.est_price), 0)
                FROM purchase_request_items i
                WHERE i.request_id = p.id) AS est_total
@@ -72,6 +77,8 @@ prAdminRouter.get("/", async (req, res) => {
       requester_name: r.requester_name as string,
       division: r.division as string | null,
       item_count: Number(r.item_count),
+      asset_qty: Number(r.asset_qty),
+      asset_done: Number(r.asset_done),
       est_total: Number(r.est_total),
     })),
   });
