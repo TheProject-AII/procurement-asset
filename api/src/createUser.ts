@@ -32,7 +32,7 @@ function askHidden(prompt: string): Promise<string> {
 
 async function main() {
   const [email, name, role = "admin"] = process.argv.slice(2);
-  if (!email || !name || !["admin", "staff", "so"].includes(role)) {
+  if (!email || !name || !["admin", "staff", "so", "peminta", "procurement"].includes(role)) {
     console.error('Pemakaian: createUser <email> "<nama>" [admin|staff]');
     process.exitCode = 1;
     return;

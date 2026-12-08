@@ -12,5 +12,8 @@ export default function ProtectedRoute() {
   if (user.role === "so" && !location.pathname.startsWith("/opname")) {
     return <Navigate to="/opname" replace />;
   }
-  return <Outlet />;
+  if (user.role === "peminta" && !location.pathname.startsWith("/permintaan")) {
+return <Navigate to="/permintaan" replace />;
+}
+return <Outlet />;
 }

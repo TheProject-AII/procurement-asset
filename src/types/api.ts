@@ -90,5 +90,5 @@ export interface AuthUser {
   id: number;
   email: string;
   name: string;
-  role: "admin" | "staff" | "so";
+  role: "admin" | "staff" | "so" | "peminta" | "procurement";
 }

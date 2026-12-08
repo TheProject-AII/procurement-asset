@@ -44,7 +44,7 @@ export default function AppLayout() {
   };
 
   const initial = (user?.name ?? "?").trim().charAt(0).toUpperCase();
-  const roleLabel = user?.role === "admin" ? "Administrator" : user?.role === "so" ? "Petugas SO" : "Staff";
+  const roleLabel = user?.role === "admin" ? "Administrator" : user?.role === "so" ? "Petugas SO" : user?.role === "peminta" ? "Peminta" : user?.role === "procurement" ? "Procurement" : "Staff";
 
   return (
     <div className={"layout" + (navOpen ? " nav-open" : "")}>
@@ -57,7 +57,7 @@ export default function AppLayout() {
         </div>
         <nav className="menu" onClick={() => setNavOpen(false)}>
           <div className="menu-group">Main</div>
-          {user?.role !== "so" && (
+          {user?.role !== "so" && user?.role !== "peminta" && (
             <>
               <NavLink to="/" end>
                 Dashboard
@@ -68,7 +68,9 @@ export default function AppLayout() {
               <NavLink to="/aset/baru">Add Asset</NavLink>
             </>
           )}
-          <NavLink to="/opname">Stok Opname</NavLink>
+          {user?.role === "peminta" && (<><NavLink to="/permintaan" end>Permintaan Barang</NavLink><NavLink to="/permintaan/riwayat">Riwayat Permintaan</NavLink></>)}
+{(user?.role === "procurement" || user?.role === "admin") && (<NavLink to="/procurement">Procurement</NavLink>)}
+{user?.role !== "peminta" && <NavLink to="/opname">Stok Opname</NavLink>}
           {user?.role === "admin" && (
             <>
               <div className="menu-group">Master</div>

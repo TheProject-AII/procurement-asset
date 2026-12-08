@@ -1183,3 +1183,178 @@ a.btn-label { margin-left: 6px; text-decoration: none; display: inline-block; }
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* permintaan barang */
+.pr-items { margin: 18px 0; display: grid; gap: 8px; }
+.pr-items-head,
+.pr-item {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.pr-items-head { font-size: 12px; color: var(--muted); }
+.pr-total { text-align: right; font-weight: 600; }
+@media (max-width: 760px) {
+  .pr-items-head { display: none; }
+  .pr-item { grid-template-columns: 1fr 1fr; }
+  .pr-item > :first-child,
+  .pr-item > :nth-child(6) { grid-column: 1 / -1; }
+}
+
+/* riwayat permintaan */
+.pr-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--chart-1);
+  border-color: var(--chart-1);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.pr-badge.warn { color: var(--warn); border-color: var(--warn); }
+.pr-badge.muted { color: var(--muted); border-color: var(--border); }
+.pr-badge.done { background: var(--chart-1); color: #fff; }
+.pr-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 4px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.pr-track li {
+  flex: 1 1 110px;
+  min-width: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  position: relative;
+}
+.pr-track li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+}
+.pr-track li:first-child::before { display: none; }
+.pr-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  position: relative;
+  z-index: 1;
+}
+.pr-track li.done { color: var(--fg); }
+.pr-track li.done .pr-dot { background: var(--chart-1); border-color: var(--chart-1); }
+.pr-track li.done::before { background: var(--chart-1); }
+.pr-track li.current { color: var(--fg); font-weight: 500; }
+.pr-track li.current .pr-dot { border-color: var(--chart-1); box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--chart-1); }
+.pr-track li.current::before { background: var(--chart-1); }
+.pr-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 20px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.pr-info span { display: block; font-size: 12px; color: var(--muted); }
+.pr-history { padding-left: 18px; line-height: 1.8; }
+
+/* procurement */
+.pr-actions { display: flex; flex-direction: column; gap: 6px; min-width: 190px; }
+.pr-note { margin-top: 4px; font-size: 12px; color: var(--muted); max-width: 220px; }
+
+/* memo */
+.memo-actions { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.memo-sheet {
+  background: #fff;
+  color: #000;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid var(--border);
+  line-height: 1.5;
+}
+.memo-title { text-align: center; font-size: 20px; letter-spacing: 2px; margin: 0 0 16px; }
+.memo-head td { padding: 2px 8px 2px 0; vertical-align: top; }
+.memo-head td:first-child { width: 90px; }
+.memo-items { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+.memo-items th, .memo-items td { border: 1px solid #000; padding: 6px 8px; text-align: left; }
+.memo-items tfoot td { font-weight: 600; text-align: right; }
+.memo-funding { margin-left: 8px; }
+.memo-sign { display: flex; justify-content: space-between; gap: 24px; margin-top: 32px; text-align: center; }
+.memo-sign > div { flex: 1; }
+.memo-sign p { margin: 2px 0; }
+.memo-line { height: 118px; border-bottom: 1px solid #000; margin: 8px 12px; }
+@media print {
+  @page { margin: 18mm; }
+  body * { visibility: hidden; }
+  .memo-sheet, .memo-sheet * { visibility: visible; }
+  .memo-sheet { position: absolute; left: 0; top: 0; width: 100%; max-width: none; border: none; padding: 0; }
+}
+
+/* memo catatan */
+.memo-sheet p { text-align: justify; }
+.memo-sign p { text-align: center; }
+.memo-sheet .memo-note { margin-top: 16px; font-size: 12px; font-style: italic; text-align: left; }
+
+/* memo permintaan */
+.memo-req td:first-child { width: 190px; }
+
+/* memo ringkas */
+@media print {
+  @page { margin: 12mm; }
+  .memo-sheet { font-size: 12.5px; line-height: 1.35; }
+  .memo-sheet p { margin: 6px 0; }
+  .memo-title { font-size: 18px; margin: 0 0 8px; }
+  .memo-head td { padding: 1px 8px 1px 0; }
+  .memo-sheet hr { margin: 8px 0; }
+  .memo-items { margin: 6px 0; font-size: 12px; }
+  .memo-items th, .memo-items td { padding: 3px 6px; }
+  .memo-sign { margin-top: 14px; }
+  .memo-sign p { margin: 1px 0; }
+  .memo-line { height: 90px; margin: 4px 12px; }
+  .memo-sheet .memo-note { margin-top: 8px; }
+}
+
+/* memo ukuran */
+@media print {
+  @page { margin: 14mm; }
+  .memo-sheet { font-size: 14px; line-height: 1.5; }
+  .memo-sheet p { margin: 10px 0; }
+  .memo-title { font-size: 20px; margin: 0 0 24px; }
+  .memo-head td { padding: 2px 8px 2px 0; }
+  .memo-sheet hr { margin: 12px 0; }
+  .memo-items { margin: 10px 0; font-size: 13.5px; }
+  .memo-items th, .memo-items td { padding: 6px 8px; }
+  .memo-sign { margin-top: 22px; }
+  .memo-sign p { margin: 2px 0; }
+  .memo-line { height: 100px; margin: 6px 12px; }
+  .memo-sheet .memo-note { margin-top: 10px; }
+}
+
+/* memo header */
+@media print {
+  @page { margin: 0 14mm 14mm 14mm; }
+  .memo-sheet { padding-top: 14mm; box-sizing: border-box; }
+}
+
+/* memo kop */
+.memo-sheet .memo-kop { text-align: center; font-weight: 700; font-size: 16px; margin: 0 0 6px; }
+
+/* memo logos */
+.memo-logos { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-bottom: 10px; }
+.memo-logos img { height: 34px; width: auto; }

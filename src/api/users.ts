@@ -1,6 +1,6 @@
 import { apiGet, apiPatch, apiPost } from "./client";
 
-export type Role = "admin" | "staff" | "so";
+export type Role = "admin" | "staff" | "so" | "peminta" | "procurement";
 
 export interface UserRow {
   id: number;

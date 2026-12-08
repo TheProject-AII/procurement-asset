@@ -31,14 +31,14 @@ const passwordSchema = z.string().min(10).max(72);
 const createSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(190),
   name: z.string().trim().min(1).max(100),
-  role: z.enum(["admin", "staff", "so"]).default("staff"),
+  role: z.enum(["admin", "staff", "so", "peminta", "procurement"]).default("staff"),
   password: passwordSchema,
 });
 
 const updateSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    role: z.enum(["admin", "staff", "so"]).optional(),
+    role: z.enum(["admin", "staff", "so", "peminta", "procurement"]).optional(),
     is_active: z.boolean().optional(),
     password: passwordSchema.optional(),
   })

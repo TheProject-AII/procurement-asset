@@ -1,0 +1,1 @@
+ALTER TABLE purchase_requests MODIFY entity_id SMALLINT UNSIGNED NOT NULL

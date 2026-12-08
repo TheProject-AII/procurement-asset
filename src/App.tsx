@@ -9,6 +9,11 @@ import EditAssetPage from "./pages/EditAssetPage";
 import UsersPage from "./pages/UsersPage";
 import VendorsPage from "./pages/VendorsPage";
 import OpnamePage from "./pages/OpnamePage";
+import PermintaanPage from "./pages/PermintaanPage";
+import RiwayatPermintaanPage from "./pages/RiwayatPermintaanPage";
+import DetailPermintaanPage from "./pages/DetailPermintaanPage";
+import ProcurementPage from "./pages/ProcurementPage";
+import MemoFinancePage from "./pages/MemoFinancePage";
 import LoginPage from "./pages/LoginPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
 
@@ -28,6 +33,11 @@ function App() {
               <Route path="/pengguna" element={<UsersPage />} />
               <Route path="/vendor" element={<VendorsPage />} />
               <Route path="/opname" element={<OpnamePage />} />
+<Route path="/permintaan" element={<PermintaanPage />} />
+<Route path="/permintaan/riwayat" element={<RiwayatPermintaanPage />} />
+<Route path="/permintaan/riwayat/:id" element={<DetailPermintaanPage />} />
+<Route path="/procurement" element={<ProcurementPage />} />
+<Route path="/procurement/memo/:id" element={<MemoFinancePage />} />
               <Route path="/opname/:code" element={<EditAssetPage opname />} />
             </Route>
           </Route>
