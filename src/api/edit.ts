@@ -9,6 +9,7 @@ export interface AssetDetail {
   serial_number: string | null;
   entity: string;
   category_name: string;
+  category: string;
   division: string;
   location: string;
   user_pic: string | null;
@@ -35,6 +36,8 @@ export interface UpdateAsset {
   remarks?: string | null;
   division?: string;
   location?: string;
+  entity?: string;
+  category?: string;
 }
 
 export async function getAssetDetail(code: string): Promise<AssetDetail> {
