@@ -1873,3 +1873,8 @@ a.btn-receive { display: inline-block; text-decoration: none; padding: 5px 14px;
 @media print {
   .letter-sheet { font-size: 11pt; }
 }
+
+/* memo font 11 */
+.memo-sheet { font-size: 11pt; }
+.memo-sheet .memo-title { font-size: 14pt; }
+.memo-sheet .memo-items { font-size: 11pt; }
