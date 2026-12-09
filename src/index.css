@@ -1859,3 +1859,17 @@ a.btn-receive { display: inline-block; text-decoration: none; padding: 5px 14px;
 .letter-sign2-name { text-decoration: underline; }
 .letter-sign2-title { font-weight: bold; }
 .letter-toolbar input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+
+/* surat rata kanan kiri */
+.letter-sheet p, .letter-sheet li { text-align: justify; }
+.letter-sheet .letter-no { text-align: center; }
+.letter-sheet .letter-sign2 p, .letter-sheet .letter-sign-col p, .letter-sheet .letter-date { text-align: left; }
+
+/* judul surat 14 */
+.letter-sheet .letter-title { font-size: 14pt; }
+
+/* surat font 11 */
+.letter-sheet { font-size: 11pt; }
+@media print {
+  .letter-sheet { font-size: 11pt; }
+}

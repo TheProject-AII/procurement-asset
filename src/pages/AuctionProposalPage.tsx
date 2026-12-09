@@ -7,13 +7,34 @@ import { formatRupiahFull } from "../lib/format";
 import LetterSignature from "../components/LetterSignature";
 
 const LOGOS = ["aii", "ganbaru", "mak", "ias", "mui"];
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+const ROMAN = [
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+];
 import { DIRECTOR_NAME } from "../lib/letterSigner";
 const DIRECTOR = DIRECTOR_NAME;
-const LABELS = ["CALON PEMENANG", "CALON PEMENANG CADANGAN I", "CALON PEMENANG CADANGAN II"];
+const LABELS = [
+  "CALON PEMENANG",
+  "CALON PEMENANG CADANGAN I",
+  "CALON PEMENANG CADANGAN II",
+];
 
 const fmtLong = (d: Date) =>
-  d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 // 3 penawar tertinggi yang berbeda orang (dibedakan lewat email).
 function pickCandidates(bids: AuctionBid[]): AuctionBid[] {
@@ -36,7 +57,10 @@ function candRows(b: AuctionBid): [string, string][] {
       ["Nama Perusahaan", b.company_name || "-"],
       ["Alamat Perusahaan", b.company_address || "-"],
       ["NPWP", b.npwp || "-"],
-      ["Penanggung Jawab", b.bidder_name + (b.pic_title ? ", " + b.pic_title : "")],
+      [
+        "Penanggung Jawab",
+        b.bidder_name + (b.pic_title ? ", " + b.pic_title : ""),
+      ],
       ["Kontak (WA / Email)", contact],
       ["Harga Penawaran", formatRupiahFull(b.amount)],
     ];
@@ -54,7 +78,10 @@ export default function AuctionProposalPage() {
   const allowed = user?.role === "admin" || user?.role === "procurement";
   const [d, setD] = useState<AuctionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pengaju, setPengaju] = useState<{ name: string; title: string }>({ name: "", title: "" });
+  const [pengaju, setPengaju] = useState<{ name: string; title: string }>({
+    name: "",
+    title: "",
+  });
 
   useEffect(() => {
     if (!allowed) return;
@@ -67,11 +94,16 @@ export default function AuctionProposalPage() {
 
   if (!allowed) return <Navigate to="/" replace />;
 
-  const ready = !!d && d.bids.length > 0 && (d.status === "closed" || d.status === "sold");
+  const ready =
+    !!d && d.bids.length > 0 && (d.status === "closed" || d.status === "sold");
   const today = new Date();
   const cands = d ? pickCandidates(d.bids) : [];
   const nomor = d
-    ? String(d.id).padStart(3, "0") + "/USUL-LELANG/" + ROMAN[today.getMonth()] + "/" + today.getFullYear()
+    ? String(d.id).padStart(3, "0") +
+      "/PROP-EPROC/" +
+      ROMAN[today.getMonth()] +
+      "/" +
+      today.getFullYear()
     : "";
   const pickup = d?.pickup_location || "lokasi yang ditentukan panitia";
   const infoRows: [string, string][] = d
@@ -87,7 +119,12 @@ export default function AuctionProposalPage() {
   return (
     <div className="letter-page">
       <div className="letter-toolbar">
-        <button type="button" className="btn-pdf" disabled={!ready} onClick={() => window.print()}>
+        <button
+          type="button"
+          className="btn-pdf"
+          disabled={!ready}
+          onClick={() => window.print()}
+        >
           Cetak / simpan PDF
         </button>
         <button type="button" onClick={() => window.close()}>
@@ -109,7 +146,8 @@ export default function AuctionProposalPage() {
       {!error && !d && <p>Memuat...</p>}
       {d && !ready && (
         <p className="error">
-          Surat hanya tersedia untuk lelang yang sudah ditutup dan memiliki tawaran.
+          Surat hanya tersedia untuk lelang yang sudah ditutup dan memiliki
+          tawaran.
         </p>
       )}
 
@@ -121,14 +159,32 @@ export default function AuctionProposalPage() {
             ))}
           </div>
 
-          <h1 className="letter-title">SURAT USULAN PENETAPAN PEMENANG LELANG</h1>
+          <h1 className="letter-title">
+            SURAT USULAN PENETAPAN PEMENANG LELANG
+          </h1>
 
           <table className="letter-table">
             <tbody>
-              <tr><td>Nomor</td><td>:</td><td>{nomor}</td></tr>
-              <tr><td>Sifat</td><td>:</td><td>Rahasia</td></tr>
-              <tr><td>Lampiran</td><td>:</td><td>-</td></tr>
-              <tr><td>Hal</td><td>:</td><td>Usulan Penetapan Pemenang Lelang</td></tr>
+              <tr>
+                <td>Nomor</td>
+                <td>:</td>
+                <td>{nomor}</td>
+              </tr>
+              <tr>
+                <td>Sifat</td>
+                <td>:</td>
+                <td>Rahasia</td>
+              </tr>
+              <tr>
+                <td>Lampiran</td>
+                <td>:</td>
+                <td>-</td>
+              </tr>
+              <tr>
+                <td>Hal</td>
+                <td>:</td>
+                <td>Usulan Penetapan Pemenang Lelang</td>
+              </tr>
             </tbody>
           </table>
 
@@ -143,9 +199,9 @@ export default function AuctionProposalPage() {
           </p>
 
           <p>
-            Sehubungan dengan hasil lelang <strong>{d.title}</strong> yang ditutup pada{" "}
-            {fmtLong(new Date(d.ends_at))}, bersama ini dengan hormat kami sampaikan hal-hal
-            sebagai berikut:
+            Sehubungan dengan hasil lelang <strong>{d.title}</strong> yang
+            ditutup pada {fmtLong(new Date(d.ends_at))}, bersama surat ini kami
+            sampaikan hal-hal sebagai berikut:
           </p>
           <table className="letter-table">
             <tbody>
@@ -162,8 +218,9 @@ export default function AuctionProposalPage() {
           </table>
 
           <p>
-            Selanjutnya berdasarkan hasil lelang tersebut, dengan ini kami mengusulkan calon
-            pemenang dan calon pemenang cadangan sebagai berikut:
+            Selanjutnya berdasarkan hasil lelang tersebut, dengan ini kami
+            mengusulkan calon pemenang dan calon pemenang cadangan sebagai
+            berikut:
           </p>
           {cands.map((b, i) => (
             <div key={b.id} className="letter-cand">
@@ -183,10 +240,17 @@ export default function AuctionProposalPage() {
           ))}
 
           <p>
-            Demikian usulan kami, atas perhatian dan perkenan Bapak Direktur kami ucapkan terima
-            kasih.
+            Demikian usulan kami, atas perhatian dan perkenan Bapak Direktur
+            kami ucapkan terima kasih.
           </p>
-          <LetterSignature date={today} left={{ label: "Mengajukan", name: pengaju.name || d.pic_name, title: pengaju.title || d.pic_title }} />
+          <LetterSignature
+            date={today}
+            left={{
+              label: "Mengajukan",
+              name: pengaju.name || d.pic_name,
+              title: pengaju.title || d.pic_title,
+            }}
+          />
         </div>
       )}
     </div>

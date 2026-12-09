@@ -71,7 +71,7 @@ export default function AuctionLetterPage() {
   const ready = !!d && !!w && (d.status === "closed" || d.status === "sold");
   const today = new Date();
   const deadline = addWorkingDays(d ? new Date(d.ends_at) : today, WORK_DAYS);
-  const kode = jenis === "konfirmasi" ? "KONF-LELANG" : "SSB-LELANG";
+  const kode = jenis === "konfirmasi" ? "KFR-EPROC" : "SSB-EPROC";
   const nomor = d
     ? String(d.id).padStart(3, "0") + "/" + kode + "/" + ROMAN[today.getMonth()] + "/" + today.getFullYear()
     : "";
