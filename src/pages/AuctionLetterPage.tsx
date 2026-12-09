@@ -193,7 +193,7 @@ export default function AuctionLetterPage() {
                 Demikian surat ini disampaikan. Atas perhatian dan kerja samanya
                 kami ucapkan terima kasih.
               </p>
-              <LetterSignature date={today} />
+              <LetterSignature date={today} right={{ label: "Panitia Lelang", name: d.pic_name, title: d.pic_title }} />
             </>
           ) : (
             <>
@@ -278,7 +278,7 @@ export default function AuctionLetterPage() {
                 Demikian pernyataan ini saya buat dengan sebenarnya dan tanpa
                 paksaan dari pihak mana pun.
               </p>
-              <LetterSignature date={today} left={{ label: "Yang menyatakan", name: w.bidder_name, title: "Pemenang Lelang", materai: true }} />
+              <LetterSignature date={today} left={{ label: "Yang menyatakan", name: w.bidder_name, title: "Pemenang Lelang", materai: true }} right={{ label: "Panitia Lelang", name: d.pic_name, title: d.pic_title }} />
             </>
           )}
         </div>

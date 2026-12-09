@@ -13,8 +13,21 @@ const fmtDate = (d: Date) =>
   d.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
 
 // Blok tanda tangan bersama semua surat lelang.
-// Tanpa `left` = satu tanda tangan (Direktur di kanan).
-export default function LetterSignature({ date, left }: { date: Date; left?: Signer }) {
+// Kanan (right) default Direktur. Tanpa `left` = satu tanda tangan.
+export default function LetterSignature({
+  date,
+  left,
+  right,
+}: {
+  date: Date;
+  left?: Signer;
+  right?: Signer;
+}) {
+  const r: Signer = right ?? {
+    label: left ? "Mengetahui" : "Hormat kami,",
+    name: DIRECTOR_NAME,
+    title: DIRECTOR_TITLE,
+  };
   return (
     <div className="letter-sign2">
       <div className={"letter-sign2-row" + (left ? "" : " single")}>
@@ -38,10 +51,10 @@ export default function LetterSignature({ date, left }: { date: Date; left?: Sig
         )}
         <div className="letter-sign2-col">
           <p>Jakarta, {fmtDate(date)}</p>
-          <p>{left ? "Mengetahui" : "Hormat kami,"}</p>
+          <p>{r.label}</p>
           <div className="letter-sign-space" />
-          <p className="letter-sign2-name">{DIRECTOR_NAME}</p>
-          <p className="letter-sign2-title">{DIRECTOR_TITLE}</p>
+          <p className="letter-sign2-name">{r.name || DOTS}</p>
+          <p className="letter-sign2-title">{r.title || DOTS}</p>
         </div>
       </div>
     </div>

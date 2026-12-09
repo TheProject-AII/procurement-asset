@@ -54,21 +54,7 @@ export default function AuctionProposalPage() {
   const allowed = user?.role === "admin" || user?.role === "procurement";
   const [d, setD] = useState<AuctionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pengaju, setPengaju] = useState<{ name: string; title: string }>(() => {
-    try {
-      const v = localStorage.getItem("lelang_pengaju");
-      return v ? JSON.parse(v) : { name: "", title: "" };
-    } catch {
-      return { name: "", title: "" };
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem("lelang_pengaju", JSON.stringify(pengaju));
-    } catch {
-      // abaikan
-    }
-  }, [pengaju]);
+  const [pengaju, setPengaju] = useState<{ name: string; title: string }>({ name: "", title: "" });
 
   useEffect(() => {
     if (!allowed) return;
@@ -109,12 +95,12 @@ export default function AuctionProposalPage() {
         </button>
         <input
           value={pengaju.name}
-          placeholder="Nama pengaju"
+          placeholder="Nama pengaju (kosong = PIC lot)"
           onChange={(e) => setPengaju({ ...pengaju, name: e.target.value })}
         />
         <input
           value={pengaju.title}
-          placeholder="Jabatan pengaju"
+          placeholder="Jabatan pengaju (kosong = PIC lot)"
           onChange={(e) => setPengaju({ ...pengaju, title: e.target.value })}
         />
       </div>
@@ -200,7 +186,7 @@ export default function AuctionProposalPage() {
             Demikian usulan kami, atas perhatian dan perkenan Bapak Direktur kami ucapkan terima
             kasih.
           </p>
-          <LetterSignature date={today} left={{ label: "Mengajukan", name: pengaju.name, title: pengaju.title }} />
+          <LetterSignature date={today} left={{ label: "Mengajukan", name: pengaju.name || d.pic_name, title: pengaju.title || d.pic_title }} />
         </div>
       )}
     </div>
