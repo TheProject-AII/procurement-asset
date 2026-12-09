@@ -1,0 +1,3 @@
+ALTER TABLE auctions
+  ADD COLUMN pic_name VARCHAR(100) NOT NULL DEFAULT '' AFTER pickup_location,
+  ADD COLUMN pic_title VARCHAR(80) NOT NULL DEFAULT '' AFTER pic_name

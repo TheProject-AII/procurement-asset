@@ -72,6 +72,7 @@ export default function AppLayout() {
 {(user?.role === "procurement" || user?.role === "admin") && (<><NavLink to="/procurement">Procurement</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
 {user?.role !== "peminta" && <NavLink to="/opname" end>Stok Opname</NavLink>}
           {(user?.role === "so" || user?.role === "procurement" || user?.role === "admin") && <NavLink to="/opname/laporan">Laporan SO</NavLink>}
+          {(user?.role === "admin" || user?.role === "procurement") && <NavLink to="/lelang">Lelang</NavLink>}
           {(user?.role === "admin" || user?.role === "procurement") && (
             <>
               <div className="menu-group">Master</div>
