@@ -133,9 +133,25 @@ export default function AuctionLetterPage() {
               <p>
                 Kepada Yth.
                 <br />
-                <strong>{w.bidder_name}</strong>
-                <br />
-                WA: {w.bidder_phone} | Email: {w.bidder_email}
+                {w.bidder_type === "company" ? (
+                  <>
+                    <strong>{w.company_name}</strong>
+                    <br />
+                    {w.company_address}
+                    <br />
+                    NPWP: {w.npwp}
+                    <br />
+                    u.p. {w.bidder_name} ({w.pic_title})
+                    <br />
+                    WA: {w.bidder_phone} | Email: {w.bidder_email}
+                  </>
+                ) : (
+                  <>
+                    <strong>{w.bidder_name}</strong>
+                    <br />
+                    WA: {w.bidder_phone} | Email: {w.bidder_email}
+                  </>
+                )}
               </p>
               <p>Dengan hormat,</p>
               <p>
@@ -231,6 +247,32 @@ export default function AuctionLetterPage() {
                     <td>:</td>
                     <td>{w.bidder_email}</td>
                   </tr>
+                  {w.bidder_type === "company" && (
+                    <>
+                      <tr>
+                        <td>Jabatan</td>
+                        <td>:</td>
+                        <td>{w.pic_title}</td>
+                      </tr>
+                      <tr>
+                        <td>Mewakili perusahaan</td>
+                        <td>:</td>
+                        <td>
+                          <strong>{w.company_name}</strong>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>NPWP</td>
+                        <td>:</td>
+                        <td>{w.npwp}</td>
+                      </tr>
+                      <tr>
+                        <td>Alamat perusahaan</td>
+                        <td>:</td>
+                        <td>{w.company_address}</td>
+                      </tr>
+                    </>
+                  )}
                 </tbody>
               </table>
               <p>
