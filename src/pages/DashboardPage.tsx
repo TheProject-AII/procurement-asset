@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { getDashboardSummary } from "../api/dashboard";
+import ConsumablesDashboard from "./ConsumablesDashboard";
 import { formatNumber, formatRupiahFull, formatRupiahShort } from "../lib/format";
 import type { CountItem, DashboardSummary, YearCost } from "../types/api";
 
@@ -136,6 +137,7 @@ function YearCostChart({ items }: { items: YearCost[] }) {
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"asset" | "consumable">("asset");
 
   useEffect(() => {
     getDashboardSummary()
@@ -145,15 +147,34 @@ export default function DashboardPage() {
 
   return (
     <main className="page dash-page">
-      <h1>Dashboard Aset</h1>
-      <p className="subtitle">
-        Active assets (excluding those with a status of Disposed or Lost).
-      </p>
+      <h1>Dashboard</h1>
+      <div className="au-switch" style={{ maxWidth: 360 }}>
+        <button
+          type="button"
+          className={tab === "asset" ? "on" : ""}
+          onClick={() => setTab("asset")}
+        >
+          Fixed Asset
+        </button>
+        <button
+          type="button"
+          className={tab === "consumable" ? "on" : ""}
+          onClick={() => setTab("consumable")}
+        >
+          Consumables
+        </button>
+      </div>
+      {tab === "asset" && (
+        <p className="subtitle">
+          Active assets (excluding those with a status of Disposed or Lost).
+        </p>
+      )}
 
-      {error && <p>Gagal memuat data: {error}</p>}
-      {!data && !error && <p>Memuat...</p>}
+      {tab === "consumable" && <ConsumablesDashboard />}
+      {tab === "asset" && error && <p>Gagal memuat data: {error}</p>}
+      {tab === "asset" && !data && !error && <p>Memuat...</p>}
 
-      {data && (
+      {tab === "asset" && data && (
         <>
           <div className="kpis">
             <Kpi label="Jumlah aset" value={formatNumber(data.asset_count)} />

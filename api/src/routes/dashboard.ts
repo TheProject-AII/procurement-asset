@@ -85,3 +85,67 @@ dashboardRouter.get("/summary", async (_req, res) => {
     })),
   });
 });
+
+// Pengeluaran barang habis pakai: estimasi harga (qty x est_price) dari permintaan
+// berstatus purchased/received. Tanggal = kapan pertama kali dibeli/diterima.
+const CONS_FROM = `
+  FROM purchase_requests pr
+  JOIN purchase_request_items i
+    ON i.request_id = pr.id AND i.item_type = 'consumable' AND i.est_price IS NOT NULL
+  LEFT JOIN divisions d ON d.id = pr.division_id
+  LEFT JOIN (
+    SELECT request_id, MIN(changed_at) AS bought_at
+      FROM purchase_request_history
+     WHERE to_status IN ('purchased', 'received')
+     GROUP BY request_id
+  ) h ON h.request_id = pr.id
+  WHERE pr.status IN ('purchased', 'received')`;
+
+dashboardRouter.get("/consumables", async (_req, res) => {
+  try {
+    const [totals, byMonth, byDivision, byItem] = await Promise.all([
+      pool.query<RowDataPacket[]>(
+        `SELECT COALESCE(SUM(i.qty * i.est_price), 0) AS total,
+                COUNT(DISTINCT pr.id) AS request_count,
+                COUNT(*) AS item_count ${CONS_FROM}`,
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT DATE_FORMAT(COALESCE(h.bought_at, pr.updated_at), '%Y-%m') AS ym,
+                SUM(i.qty * i.est_price) AS total ${CONS_FROM}
+          GROUP BY ym ORDER BY ym`,
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT COALESCE(d.code, '-') AS name, SUM(i.qty * i.est_price) AS total ${CONS_FROM}
+          GROUP BY d.id ORDER BY total DESC`,
+      ),
+      pool.query<RowDataPacket[]>(
+        `SELECT i.item_name AS name, i.unit AS unit, SUM(i.qty) AS qty,
+                SUM(i.qty * i.est_price) AS total ${CONS_FROM}
+          GROUP BY i.item_name, i.unit ORDER BY total DESC LIMIT 10`,
+      ),
+    ]);
+    const t = totals[0][0];
+    res.json({
+      total: Number(t.total),
+      request_count: Number(t.request_count),
+      item_count: Number(t.item_count),
+      by_month: byMonth[0].slice(-12).map((x) => ({
+        month: x.ym as string,
+        total: Number(x.total),
+      })),
+      by_division: byDivision[0].map((x) => ({
+        name: x.name as string,
+        total: Number(x.total),
+      })),
+      top_items: byItem[0].map((x) => ({
+        name: x.name as string,
+        unit: x.unit as string,
+        qty: Number(x.qty),
+        total: Number(x.total),
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuat ringkasan habis pakai" });
+  }
+});

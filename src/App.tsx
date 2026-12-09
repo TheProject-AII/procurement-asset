@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthProvider";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
@@ -17,7 +17,13 @@ import ProcurementPage from "./pages/ProcurementPage";
 import StokPage from "./pages/StokPage";
 import MemoFinancePage from "./pages/MemoFinancePage";
 import LoginPage from "./pages/LoginPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
+import AuctionsPage from "./pages/AuctionsPage";
+import AuctionLetterPage from "./pages/AuctionLetterPage";
+import AuctionProposalPage from "./pages/AuctionProposalPage";
+import PublicAuctionsPage from "./pages/PublicAuctionsPage";
+import PublicAuctionDetailPage from "./pages/PublicAuctionDetailPage";
 
 function App() {
   return (
@@ -26,8 +32,12 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/aset/external/:code" element={<PublicAssetPage />} />
+        <Route path="/lelang-umum" element={<PublicAuctionsPage />} />
+        <Route path="/lelang-umum/:id" element={<PublicAuctionDetailPage />} />
           <Route element={<ProtectedRoute />}>
-            <Route element={<AppLayout />}>
+            <Route path="/lelang/:id/surat/:jenis" element={<AuctionLetterPage />} />
+            <Route path="/lelang/:id/usulan" element={<AuctionProposalPage />} />
+        <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/aset" element={<AssetsPage />} />
               <Route path="/aset/baru" element={<AddAssetPage />} />
@@ -42,10 +52,11 @@ function App() {
 <Route path="/stok" element={<StokPage />} />
 <Route path="/procurement/memo/:id" element={<MemoFinancePage />} />
               <Route path="/opname/laporan" element={<SoReportPage />} />
+          <Route path="/lelang" element={<AuctionsPage />} />
               <Route path="/opname/:code" element={<EditAssetPage opname />} />
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

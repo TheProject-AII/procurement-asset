@@ -11,11 +11,13 @@ import { prAdminRouter } from "./routes/procurementPr.js";
 import { stockRouter } from "./routes/stock.js";
 import { opnameRouter } from "./routes/opname.js";
 import { opnameReportRouter } from "./routes/opnameReport.js";
+import { auctionsRouter } from "./routes/auctions.js";
 import { requireAdmin, usersRouter } from "./routes/users.js";
 import { vendorsRouter } from "./routes/vendors.js";
 import { authRouter } from "./routes/auth.js";
 import { assetsRouter } from "./routes/assets.js";
 import { publicAssetsRouter } from "./routes/publicAssets.js";
+import { publicAuctionsRouter } from "./routes/publicAuctions.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 
 const app = express();
@@ -39,6 +41,7 @@ app.use("/api", (_req, res, next) => {
   next();
 });
 app.use("/api/auth", authRouter);
+app.use("/api/public/auctions", publicAuctionsRouter);
 app.use("/api/public", publicAssetsRouter);
 app.use("/api/assets", requireAuth, denyRoles("peminta"), soGuard, opnameRouter, assetsRouter);
 app.use("/api/dashboard", requireAuth, denySo, denyRoles("peminta"), dashboardRouter);
@@ -48,6 +51,7 @@ app.use("/api/pr", requireAuth, denySo, prRouter);
 app.use("/api/pr-admin", requireAuth, denySo, prAdminRouter);
 app.use("/api/stock", requireAuth, denySo, stockRouter);
 app.use("/api/opname-report", requireAuth, opnameReportRouter);
+app.use("/api/auctions", requireAuth, auctionsRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
