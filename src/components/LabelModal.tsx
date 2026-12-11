@@ -41,7 +41,7 @@ export default function LabelModal({ code, serial, onClose }: Props) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>Label aset</h3>
         <canvas ref={ref} className="label-canvas" />
-        <p className="modal-note">Label 30 x 15 mm (area cetak 30 x 12 mm)</p>
+        <p className="modal-note">Label 40 x 12 mm (area cetak 40 x 12 mm)</p>
 
         <label className="modal-copies">
           Jumlah salinan

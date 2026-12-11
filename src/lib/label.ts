@@ -1,8 +1,8 @@
 import QRCode from "qrcode";
 
-// Label T15*30 = 15 x 30 mm. D110 mencetak lebar 12 mm (96 titik) @ 203 dpi.
+// Label 12 x 40 mm. D110 mencetak lebar 12 mm (96 titik) @ 203 dpi.
 // Kalau ganti gulungan, ubah LABEL_W (panjang label, 8 titik per mm).
-export const LABEL_W = 240; // 30 mm
+export const LABEL_W = 320; // 40 mm
 export const LABEL_H = 96; // 12 mm
 // Jarak aman kiri-kanan (titik). Kalau posisi label bergeser, isi tetap tidak terpotong.
 export const MARGIN_X = 16; // 2 mm
