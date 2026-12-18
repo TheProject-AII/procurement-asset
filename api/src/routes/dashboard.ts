@@ -149,3 +149,80 @@ dashboardRouter.get("/consumables", async (_req, res) => {
     res.status(500).json({ error: "Gagal memuat ringkasan habis pakai" });
   }
 });
+
+// ---- dashboard kendaraan ----
+function jakartaToday(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+}
+function addDays(d: string, n: number): string {
+  const t = new Date(d + "T00:00:00Z");
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+}
+function diffDays(a: string, b: string): number {
+  return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 86400000);
+}
+
+dashboardRouter.get("/vehicles", async (_req, res) => {
+  const today = jakartaToday();
+  const soonEnd = addDays(today, 30);
+  const [stat] = await pool.query<RowDataPacket[]>(
+    `SELECT COUNT(*) AS total,
+            SUM(status = 'Active') AS active,
+            SUM(status = 'Active' AND (tax_expiry < ? OR stnk_expiry_5y < ?)) AS overdue,
+            SUM(status = 'Active'
+                AND NOT (COALESCE(tax_expiry, '9999-12-31') < ? OR COALESCE(stnk_expiry_5y, '9999-12-31') < ?)
+                AND ((tax_expiry BETWEEN ? AND ?) OR (stnk_expiry_5y BETWEEN ? AND ?))) AS soon,
+            SUM(status = 'Active' AND (tax_expiry IS NULL OR stnk_expiry_5y IS NULL)) AS missing
+       FROM vehicles`,
+    [today, today, today, today, today, soonEnd, today, soonEnd],
+  );
+  const [byPool] = await pool.query<RowDataPacket[]>(
+    `SELECT COALESCE(pool_location, 'Tidak ada lokasi') AS name, COUNT(*) AS total
+       FROM vehicles WHERE status = 'Active'
+      GROUP BY name ORDER BY total DESC, name`,
+  );
+  const [byOwner] = await pool.query<RowDataPacket[]>(
+    `SELECT COALESCE(c.name, 'Tanpa owner') AS name, COUNT(*) AS total
+       FROM vehicles v LEFT JOIN companies c ON c.id = v.owner_id
+      WHERE v.status = 'Active'
+      GROUP BY c.id, c.name ORDER BY total DESC, name`,
+  );
+  const [byYear] = await pool.query<RowDataPacket[]>(
+    `SELECT COALESCE(CAST(model_year AS CHAR), 'N/A') AS name, COUNT(*) AS total
+       FROM vehicles WHERE status = 'Active'
+      GROUP BY model_year ORDER BY model_year`,
+  );
+  const [due] = await pool.query<RowDataPacket[]>(
+    `SELECT * FROM (
+        SELECT v.id, v.plate_number, v.model, 'Pajak tahunan' AS kind,
+               DATE_FORMAT(v.tax_expiry, '%Y-%m-%d') AS due
+          FROM vehicles v WHERE v.status = 'Active' AND v.tax_expiry IS NOT NULL
+        UNION ALL
+        SELECT v.id, v.plate_number, v.model, 'STNK 5 tahun',
+               DATE_FORMAT(v.stnk_expiry_5y, '%Y-%m-%d')
+          FROM vehicles v WHERE v.status = 'Active' AND v.stnk_expiry_5y IS NOT NULL
+     ) d ORDER BY due ASC LIMIT 10`,
+  );
+  const s = stat[0] ?? {};
+  const rows = (r: RowDataPacket[]) =>
+    r.map((x) => ({ name: String(x.name), total: Number(x.total) }));
+  res.json({
+    total: Number(s.total ?? 0),
+    active: Number(s.active ?? 0),
+    overdue: Number(s.overdue ?? 0),
+    soon: Number(s.soon ?? 0),
+    missing: Number(s.missing ?? 0),
+    by_pool: rows(byPool),
+    by_owner: rows(byOwner),
+    by_year: rows(byYear),
+    due_list: due.map((x) => ({
+      id: Number(x.id),
+      plate_number: String(x.plate_number),
+      model: x.model == null ? null : String(x.model),
+      kind: String(x.kind),
+      due: String(x.due),
+      days_left: diffDays(String(x.due), today),
+    })),
+  });
+});

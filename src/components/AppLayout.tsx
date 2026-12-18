@@ -62,10 +62,10 @@ export default function AppLayout() {
               <NavLink to="/" end>
                 Dashboard
               </NavLink>
-              <NavLink to="/aset" end>
-                Data Asset
-              </NavLink>
-              <NavLink to="/aset/baru">Add Asset</NavLink>
+              <div className="menu-parent">Fixed Asset</div>
+              <NavLink to="/aset" end className="menu-sub">Aset Umum</NavLink>
+              <NavLink to="/kendaraan" className="menu-sub">Kendaraan</NavLink>
+              <NavLink to="/aset/baru" className="menu-sub">Add Asset</NavLink>
             </>
           )}
           {user?.role === "peminta" && (<><NavLink to="/permintaan" end>Permintaan Barang</NavLink><NavLink to="/permintaan/riwayat">Riwayat Permintaan</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
