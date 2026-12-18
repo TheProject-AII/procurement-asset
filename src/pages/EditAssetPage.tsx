@@ -239,7 +239,9 @@ export default function EditAssetPage({
   return (
     <div className="page">
       <h1>{opname ? "Stok Opname" : "Edit Aset"}</h1>
-      <form className="form-card" onSubmit={onSubmit}>
+      <div className="edit-layout">
+<div className="edit-main">
+<form className="form-card" onSubmit={onSubmit}>
         <p className="form-code">{detail.asset_code}</p>
         
         {provisional && (
@@ -436,8 +438,10 @@ export default function EditAssetPage({
       </form>
       <PhotoSlots code={detail.asset_code} />
       {(user?.role === "admin" || user?.role === "procurement" || user?.role === "so") && (<OpnameHistory code={detail.asset_code} />)}
+</div>
       {isAdmin && !opname && (
-        <div className="form-card danger-zone">
+        <aside className="edit-side">
+<div className="form-card danger-zone">
           <h2>Hapus aset</h2>
           <p className="form-sub">
             Aset beserta foto dan riwayatnya dihapus permanen dan tidak bisa dikembalikan.
@@ -446,7 +450,9 @@ export default function EditAssetPage({
             Hapus aset
           </button>
         </div>
+</aside>
       )}
+</div>
       {showDelete && (
         <div
           className="modal-backdrop"
