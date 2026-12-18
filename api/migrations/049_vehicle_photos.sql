@@ -1,0 +1,13 @@
+CREATE TABLE vehicle_photos (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  vehicle_id INT UNSIGNED NOT NULL,
+  slot VARCHAR(20) NOT NULL,
+  object_key VARCHAR(255) NOT NULL,
+  content_type VARCHAR(50) NOT NULL DEFAULT 'image/jpeg',
+  size_bytes INT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_vehicle_photo_slot (vehicle_id, slot),
+  CONSTRAINT fk_vehicle_photos_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4

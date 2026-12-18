@@ -3,6 +3,7 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { pool } from "../db.js";
 import { allowRoles } from "../roleGuard.js";
+import { deletePhoto, isPhotoStorageConfigured } from "../photoStorage.js";
 
 export const vehiclesRouter = Router();
 
@@ -172,6 +173,19 @@ vehiclesRouter.delete("/:id", canDelete, async (req, res) => {
   if (!Number.isInteger(id)) {
     res.status(400).json({ error: "ID tidak valid" });
     return;
+  }
+  const [files] = await pool.query<RowDataPacket[]>(
+    `SELECT object_key FROM vehicle_photos WHERE vehicle_id = ?
+     UNION ALL
+     SELECT object_key FROM vehicle_documents WHERE vehicle_id = ?`,
+    [id, id],
+  );
+  if (files.length > 0) {
+    if (!isPhotoStorageConfigured()) {
+      res.status(503).json({ error: "Penyimpanan berkas belum diatur" });
+      return;
+    }
+    for (const f of files) await deletePhoto(f.object_key as string);
   }
   const [r] = await pool.query<ResultSetHeader>("DELETE FROM vehicles WHERE id = ?", [id]);
   if (r.affectedRows === 0) {

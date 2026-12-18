@@ -1,0 +1,15 @@
+CREATE TABLE vehicle_documents (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  vehicle_id INT UNSIGNED NOT NULL,
+  slot VARCHAR(20) NOT NULL,
+  file_name VARCHAR(200) NOT NULL,
+  object_key VARCHAR(255) NOT NULL,
+  content_type VARCHAR(50) NOT NULL,
+  size_bytes INT UNSIGNED NOT NULL,
+  uploaded_by INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_vehicle_doc_slot (vehicle_id, slot),
+  CONSTRAINT fk_vehicle_documents_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4

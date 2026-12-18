@@ -85,3 +85,31 @@ export async function getPhoto(
 export async function deletePhoto(key: string) {
   await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
 }
+
+// ---- kendaraan ----
+export const VEHICLE_PHOTO_SLOTS = ["depan", "belakang", "kiri", "kanan", "interior", "odometer"] as const;
+export type VehiclePhotoSlot = (typeof VEHICLE_PHOTO_SLOTS)[number];
+
+export function isVehiclePhotoSlot(v: string): v is VehiclePhotoSlot {
+  return (VEHICLE_PHOTO_SLOTS as readonly string[]).includes(v);
+}
+
+export const vehiclePhotoKey = (vehicleId: number | string, slot: VehiclePhotoSlot) =>
+  "vehicles/" + vehicleId + "/photos/" + slot + ".jpg";
+
+// Dokumen: 4 slot tetap, tiap slot satu berkas JPEG atau PDF
+export const VEHICLE_DOC_SLOTS = ["stnk_1", "stnk_2", "bpkb_1", "bpkb_2"] as const;
+export type VehicleDocSlot = (typeof VEHICLE_DOC_SLOTS)[number];
+
+export function isVehicleDocSlot(v: string): v is VehicleDocSlot {
+  return (VEHICLE_DOC_SLOTS as readonly string[]).includes(v);
+}
+
+export const MAX_DOC_BYTES = 5 * 1024 * 1024;
+export const DOC_CONTENT_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "application/pdf": "pdf",
+};
+
+export const vehicleDocKey = (vehicleId: number | string, slot: VehicleDocSlot, ext: string) =>
+  "vehicles/" + vehicleId + "/docs/" + slot + "." + ext;
