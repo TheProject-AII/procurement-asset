@@ -22,7 +22,7 @@ function qrPayload(code: string): string {
 const FONT = "Consolas, 'Courier New', monospace";
 
 // Ukuran font terbesar (maxPx..minPx) yang membuat semua teks muat di maxW
-function fitFont(
+export function fitFont(
   ctx: CanvasRenderingContext2D,
   texts: string[],
   maxPx: number,

@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { getDashboardSummary } from "../api/dashboard";
 import ConsumablesDashboard from "./ConsumablesDashboard";
+import VehiclesDashboard from "./VehiclesDashboard";
 import { formatNumber, formatRupiahFull, formatRupiahShort } from "../lib/format";
 import type { CountItem, DashboardSummary, YearCost } from "../types/api";
 
@@ -137,7 +138,7 @@ function YearCostChart({ items }: { items: YearCost[] }) {
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"asset" | "consumable">("asset");
+  const [tab, setTab] = useState<"asset" | "consumable" | "vehicle">("asset");
 
   useEffect(() => {
     getDashboardSummary()
@@ -148,7 +149,7 @@ export default function DashboardPage() {
   return (
     <main className="page dash-page">
       <h1>Dashboard</h1>
-      <div className="au-switch" style={{ maxWidth: 360 }}>
+      <div className="au-switch" style={{ maxWidth: 520 }}>
         <button
           type="button"
           className={tab === "asset" ? "on" : ""}
@@ -163,6 +164,13 @@ export default function DashboardPage() {
         >
           Consumables
         </button>
+        <button
+          type="button"
+          className={tab === "vehicle" ? "on" : ""}
+          onClick={() => setTab("vehicle")}
+        >
+          Kendaraan
+        </button>
       </div>
       {tab === "asset" && (
         <p className="subtitle">
@@ -171,6 +179,7 @@ export default function DashboardPage() {
       )}
 
       {tab === "consumable" && <ConsumablesDashboard />}
+      {tab === "vehicle" && <VehiclesDashboard />}
       {tab === "asset" && error && <p>Gagal memuat data: {error}</p>}
       {tab === "asset" && !data && !error && <p>Memuat...</p>}
 

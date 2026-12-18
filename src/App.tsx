@@ -9,6 +9,8 @@ import EditAssetPage from "./pages/EditAssetPage";
 import UsersPage from "./pages/UsersPage";
 import VendorsPage from "./pages/VendorsPage";
 import OpnamePage from "./pages/OpnamePage";
+import PublicVehiclePage from "./pages/PublicVehiclePage";
+import VehiclesPage from "./pages/VehiclesPage";
 import SoReportPage from "./pages/SoReportPage";
 import PermintaanPage from "./pages/PermintaanPage";
 import RiwayatPermintaanPage from "./pages/RiwayatPermintaanPage";
@@ -32,6 +34,7 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/aset/external/:code" element={<PublicAssetPage />} />
+          <Route path="/k/:plate" element={<PublicVehiclePage />} />
         <Route path="/lelang-umum" element={<PublicAuctionsPage />} />
         <Route path="/lelang-umum/:id" element={<PublicAuctionDetailPage />} />
           <Route element={<ProtectedRoute />}>
@@ -53,6 +56,7 @@ function App() {
 <Route path="/procurement/memo/:id" element={<MemoFinancePage />} />
               <Route path="/opname/laporan" element={<SoReportPage />} />
           <Route path="/lelang" element={<AuctionsPage />} />
+          <Route path="/kendaraan" element={<VehiclesPage />} />
               <Route path="/opname/:code" element={<EditAssetPage opname />} />
             </Route>
           </Route>
