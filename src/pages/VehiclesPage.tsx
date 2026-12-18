@@ -3,6 +3,7 @@ import { useAuth } from "../auth/auth-context";
 import { createVehicle, deleteVehicle, listCompanies, listVehicles, updateVehicle } from "../api/vehicles";
 import type { VehicleRow, VehicleStatus } from "../api/vehicles";
 import VehicleLabelModal from "../components/VehicleLabelModal";
+import { VehicleDocSlots, VehiclePhotoSlots } from "../components/VehicleFileSlots";
 
 const LIMIT = 20;
 const STATUSES: VehicleStatus[] = ["Active", "Non-Active", "Lost", "Sold"];
@@ -120,6 +121,7 @@ export default function VehiclesPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [labelFor, setLabelFor] = useState<VehicleRow | null>(null);
+  const [tab, setTab] = useState<"data" | "foto" | "dokumen">("data");
 
   const refresh = () =>
     Promise.all([listVehicles(), listCompanies()])
@@ -197,11 +199,13 @@ export default function VehiclesPage() {
   function openNew() {
     setEditId(null);
     setForm({ ...EMPTY });
+    setTab("data");
     setErr(null);
   }
   function openEdit(v: VehicleRow) {
     setEditId(v.id);
     setForm(toForm(v));
+    setTab("data");
     setErr(null);
   }
   function closeForm() {
@@ -433,6 +437,33 @@ export default function VehiclesPage() {
         <div className="veh-overlay" onClick={closeForm}>
           <div className="veh-modal" onClick={(e) => e.stopPropagation()}>
             <h2>{editId === null ? "Tambah kendaraan" : "Kendaraan " + form.plate_number}</h2>
+            <div className="au-switch veh-tabs" style={{ maxWidth: 420 }}>
+              <button type="button" className={tab === "data" ? "on" : ""} onClick={() => setTab("data")}>
+                Data
+              </button>
+              <button
+                type="button"
+                className={tab === "foto" ? "on" : ""}
+                disabled={editId === null}
+                title={editId === null ? "Simpan kendaraan dulu" : undefined}
+                onClick={() => setTab("foto")}
+              >
+                Foto
+              </button>
+              {canWrite && (
+                <button
+                  type="button"
+                  className={tab === "dokumen" ? "on" : ""}
+                  disabled={editId === null}
+                  title={editId === null ? "Simpan kendaraan dulu" : undefined}
+                  onClick={() => setTab("dokumen")}
+                >
+                  Dokumen
+                </button>
+              )}
+            </div>
+            {tab === "data" && (
+              <>
             <fieldset disabled={!canWrite || busy} className="veh-grid">
               <label>
                 Nopol *
@@ -516,6 +547,10 @@ export default function VehiclesPage() {
                 <option key={p} value={p} />
               ))}
             </datalist>
+              </>
+            )}
+            {tab === "foto" && editId !== null && <VehiclePhotoSlots vehicleId={editId} canEdit={canWrite} />}
+            {tab === "dokumen" && canWrite && editId !== null && <VehicleDocSlots vehicleId={editId} />}
             {err && <p className="veh-error">{err}</p>}
             <div className="veh-actions">
               {canDelete && editId !== null && (

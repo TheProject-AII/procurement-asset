@@ -21,6 +21,7 @@ import { publicAuctionsRouter } from "./routes/publicAuctions.js";
 import { publicVehiclesRouter } from "./routes/publicVehicles.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { vehiclesRouter } from "./routes/vehicles.js";
+import { vehicleFilesRouter } from "./routes/vehicleFiles.js";
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use("/api/stock", requireAuth, denySo, stockRouter);
 app.use("/api/opname-report", requireAuth, opnameReportRouter);
 app.use("/api/auctions", requireAuth, auctionsRouter);
 app.use("/api/vehicles", requireAuth, vehiclesRouter);
+app.use("/api/vehicles", requireAuth, vehicleFilesRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

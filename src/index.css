@@ -1917,3 +1917,19 @@ a.btn-receive { display: inline-block; text-decoration: none; padding: 5px 14px;
 
 /* menu parent */
 .menu .menu-parent { padding: 10px 12px 4px; font-size: 14px; font-weight: 600; opacity: .75; }
+
+/* edit layout */
+.edit-layout { display: flex; gap: 16px; align-items: flex-start; }
+.edit-main { flex: 0 1 auto; width: 860px; max-width: 100%; min-width: 0; }
+.edit-side { flex: 0 0 260px; }
+.edit-side .danger-zone { margin-top: 0; }
+@media (max-width: 1440px) {
+  .edit-layout { flex-direction: column; align-items: stretch; }
+  .edit-side { flex: none; width: 100%; max-width: 860px; }
+  .edit-side .danger-zone { margin-top: 16px; }
+}
+
+/* kendaraan tab */
+.veh-tabs { margin: 10px 0 14px; }
+.veh-tabs button:disabled { opacity: 0.4; cursor: not-allowed; }
+.veh-modal .veh-actions { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(127, 127, 127, 0.3); }
