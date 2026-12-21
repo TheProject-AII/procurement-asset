@@ -1,3 +1,4 @@
+import { useSoManifest } from "../useSoManifest";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Navigate } from "react-router-dom";
@@ -18,6 +19,7 @@ function messageFor(err: unknown): string {
 // Halaman login khusus petugas SO (/so): ringkas dan ramah HP.
 // Setelah login, akun SO langsung ke kamera (/opname).
 export default function SoLoginPage() {
+  useSoManifest();
   const { user, loading, signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
