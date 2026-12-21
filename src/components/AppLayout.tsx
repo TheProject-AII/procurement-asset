@@ -39,8 +39,9 @@ export default function AppLayout() {
   }, [navOpen]);
 
   const handleSignOut = async () => {
+    const wasSo = user?.role === "so";
     await signOut();
-    navigate("/login", { replace: true });
+    navigate(wasSo ? "/so" : "/login", { replace: true });
   };
 
   const initial = (user?.name ?? "?").trim().charAt(0).toUpperCase();
