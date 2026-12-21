@@ -1,6 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
-export type VehicleStatus = "Active" | "Non-Active" | "Lost" | "Sold";
+export type VehicleStatus = "Active" | "Non-Active" | "Lost" | "Sold" | "Disposed";
 
 export interface VehicleRow {
   id: number;

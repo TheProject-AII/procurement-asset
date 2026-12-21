@@ -9,6 +9,7 @@ import {
   deleteAuction,
   getAuction,
   getAuctionCandidates,
+  getVehicleAuctionCandidates,
   listAuctions,
   markAuctionSold,
   publishAuction,
@@ -50,6 +51,7 @@ const fmtDate = (iso: string) =>
   });
 
 interface FormState {
+  source: "asset" | "vehicle";
   asset_code: string;
   title: string;
   description: string;
@@ -67,6 +69,7 @@ function emptyForm(): FormState {
   const now = new Date();
   const end = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
   return {
+    source: "asset",
     asset_code: "",
     title: "",
     description: "",
@@ -174,6 +177,19 @@ export default function AuctionsPage() {
     }
   }
 
+  async function changeSource(src: "asset" | "vehicle") {
+    setForm((f) => ({ ...f, source: src, asset_code: "" }));
+    setCandidates([]);
+    setFormError(null);
+    try {
+      setCandidates(
+        src === "vehicle" ? await getVehicleAuctionCandidates() : await getAuctionCandidates(),
+      );
+    } catch (e) {
+      setFormError(msg(e, "Gagal memuat daftar"));
+    }
+  }
+
   function pickAsset(code: string) {
     const a = candidates.find((c) => c.asset_code === code);
     setForm((f) => ({
@@ -188,7 +204,7 @@ export default function AuctionsPage() {
     e.preventDefault();
     setFormError(null);
     if (!form.asset_code) {
-      setFormError("Pilih aset terlebih dahulu");
+      setFormError(form.source === "vehicle" ? "Pilih kendaraan terlebih dahulu" : "Pilih aset terlebih dahulu");
       return;
     }
     const price = Number(form.start_price);
@@ -210,6 +226,7 @@ export default function AuctionsPage() {
     setSaving(true);
     try {
       await createAuction({
+        source: form.source,
         asset_code: form.asset_code,
         title: form.title.trim(),
         description: form.description.trim() || null,
@@ -368,12 +385,22 @@ export default function AuctionsPage() {
               {formError && <p className="form-warn">{formError}</p>}
               <div className="au-grid">
                 <label className="form-field au-wide">
-                  <span>Aset (status Disposed)</span>
+                  <span>Jenis yang dilelang</span>
+                  <select
+                    value={form.source}
+                    onChange={(e) => void changeSource(e.target.value as "asset" | "vehicle")}
+                  >
+                    <option value="asset">Aset</option>
+                    <option value="vehicle">Kendaraan</option>
+                  </select>
+                </label>
+                <label className="form-field au-wide">
+                  <span>{form.source === "vehicle" ? "Kendaraan (status Disposed)" : "Aset (status Disposed)"}</span>
                   <select
                     value={form.asset_code}
                     onChange={(e) => pickAsset(e.target.value)}
                   >
-                    <option value="">Pilih aset...</option>
+                    <option value="">{form.source === "vehicle" ? "Pilih kendaraan..." : "Pilih aset..."}</option>
                     {candidates.map((c) => (
                       <option key={c.asset_code} value={c.asset_code}>
                         {c.asset_code} - {c.asset_name}
@@ -382,7 +409,7 @@ export default function AuctionsPage() {
                   </select>
                   {candidates.length === 0 && (
                     <span className="form-sub">
-                      Belum ada aset Disposed yang bisa dilelang.
+                      {form.source === "vehicle" ? "Belum ada kendaraan Disposed yang bisa dilelang." : "Belum ada aset Disposed yang bisa dilelang."}
                     </span>
                   )}
                 </label>

@@ -6,6 +6,7 @@ import { pool } from "../db.js";
 import {
   getPhoto,
   isPhotoSlot,
+  isVehiclePhotoSlot,
   isPhotoStorageConfigured,
 } from "../photoStorage.js";
 
@@ -36,17 +37,19 @@ const BASE_SQL =
   "SELECT au.id, au.title, au.description, au.start_price, au.bid_step, " +
   iso("au.starts_at") + " AS starts_at, " +
   iso("au.ends_at") + " AS ends_at, " +
-  "au.pickup_location, c.name AS category, a.brand, a.model, " +
-  "a.asset_condition, " +
+  "au.pickup_location, IF(au.vehicle_id IS NULL, 'asset', 'vehicle') AS source, COALESCE(c.name, v.vehicle_type, 'Kendaraan') AS category, a.brand, COALESCE(a.model, v.model) AS model, " +
+  "COALESCE(a.asset_condition, '') AS asset_condition, v.plate_number AS vehicle_plate, v.model_year AS vehicle_year, v.color AS vehicle_color, " +
   PHASE_SQL + " AS phase, " +
   iso("UTC_TIMESTAMP()") + " AS server_time, " +
   "(SELECT MAX(b.amount) FROM auction_bids b WHERE b.auction_id = au.id) AS top_bid, " +
   "(SELECT COUNT(*) FROM auction_bids b WHERE b.auction_id = au.id) AS bid_count, " +
-  "(SELECT p.slot FROM asset_photos p WHERE p.asset_id = au.asset_id " +
-  "ORDER BY FIELD(p.slot, 'depan', 'atas', 'bawah', 'samping') LIMIT 1) AS cover_slot " +
+  "COALESCE((SELECT p.slot FROM asset_photos p WHERE p.asset_id = au.asset_id " +
+  "ORDER BY FIELD(p.slot, 'depan', 'atas', 'bawah', 'samping') LIMIT 1), " +
+  "(SELECT p.slot FROM vehicle_photos p WHERE p.vehicle_id = au.vehicle_id " +
+  "ORDER BY FIELD(p.slot, 'depan', 'belakang', 'kiri', 'kanan', 'interior', 'odometer') LIMIT 1)) AS cover_slot " +
   "FROM auctions au " +
-  "JOIN assets a ON a.id = au.asset_id " +
-  "JOIN categories c ON c.id = a.category_id ";
+  "LEFT JOIN assets a ON a.id = au.asset_id " +
+  "LEFT JOIN categories c ON c.id = a.category_id LEFT JOIN vehicles v ON v.id = au.vehicle_id ";
 
 function shape(r: RowDataPacket) {
   const start = Number(r.start_price);
@@ -60,6 +63,10 @@ function shape(r: RowDataPacket) {
     brand: r.brand as string | null,
     model: r.model as string | null,
     asset_condition: r.asset_condition as string,
+    source: r.source as string,
+    plate_masked: r.vehicle_plate ? maskPlate(r.vehicle_plate as string) : null,
+    vehicle_year: r.vehicle_year === null || r.vehicle_year === undefined ? null : Number(r.vehicle_year),
+    vehicle_color: (r.vehicle_color ?? null) as string | null,
     start_price: start,
     bid_step: step,
     top_bid: top,
@@ -72,6 +79,14 @@ function shape(r: RowDataPacket) {
     server_time: r.server_time as string,
     cover_slot: r.cover_slot as string | null,
   };
+}
+
+// Nopol disamarkan: kode wilayah dan huruf belakang tetap, dua angka terakhir jadi bintang
+function maskPlate(plate: string): string {
+  const m = plate.trim().toUpperCase().match(/^([A-Z]{1,2})\s*(\d{1,4})\s*([A-Z]{0,3})$/);
+  if (!m) return plate.trim().slice(0, 1) + "***";
+  const digits = m[2].length > 2 ? m[2].slice(0, m[2].length - 2) + "**" : "**";
+  return m[1] + " " + digits + (m[3] ? " " + m[3] : "");
 }
 
 function maskName(name: string): string {
@@ -120,9 +135,11 @@ publicAuctionsRouter.get("/:id", async (req, res) => {
       return;
     }
     const [photos] = await pool.query<RowDataPacket[]>(
-      "SELECT p.slot FROM asset_photos p " +
+      "SELECT p.slot, FIELD(p.slot, 'depan', 'atas', 'bawah', 'samping') AS ord FROM asset_photos p " +
         "JOIN auctions au ON au.asset_id = p.asset_id WHERE au.id = ? " +
-        "ORDER BY FIELD(p.slot, 'depan', 'atas', 'bawah', 'samping')",
+        "UNION ALL SELECT p.slot, FIELD(p.slot, 'depan', 'belakang', 'kiri', 'kanan', 'interior', 'odometer') AS ord " +
+        "FROM vehicle_photos p JOIN auctions au ON au.vehicle_id = p.vehicle_id WHERE au.id = " + String(id) + " " +
+        "ORDER BY ord",
       [id],
     );
     const [bids] = await pool.query<RowDataPacket[]>(
@@ -150,7 +167,7 @@ publicAuctionsRouter.get("/:id", async (req, res) => {
 publicAuctionsRouter.get("/:id/photos/:slot", async (req, res) => {
   const id = parseId(req.params.id);
   const slot = String(req.params.slot);
-  if (!id || !isPhotoSlot(slot)) {
+  if (!id || !(isPhotoSlot(slot) || isVehiclePhotoSlot(slot))) {
     res.status(404).json({ error: "Foto tidak ditemukan" });
     return;
   }
@@ -162,7 +179,10 @@ publicAuctionsRouter.get("/:id/photos/:slot", async (req, res) => {
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT p.object_key FROM asset_photos p " +
         "JOIN auctions au ON au.asset_id = p.asset_id " +
-        "WHERE au.id = ? AND au.status IN ('active', 'closed', 'sold') AND p.slot = ?",
+        "WHERE au.id = ? AND au.status IN ('active', 'closed', 'sold') AND p.slot = ? " +
+        "UNION ALL SELECT p.object_key FROM vehicle_photos p " +
+        "JOIN auctions au ON au.vehicle_id = p.vehicle_id " +
+        "WHERE au.id = " + String(id) + " AND au.status IN ('active', 'closed', 'sold') AND p.slot = " + pool.escape(slot),
       [id, slot],
     );
     if (rows.length === 0) {

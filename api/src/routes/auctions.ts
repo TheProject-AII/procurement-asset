@@ -29,16 +29,16 @@ const toDb = (v: string) =>
   new Date(v).toISOString().slice(0, 19).replace("T", " ");
 
 const LIST_SQL =
-  "SELECT au.id, a.asset_code, a.asset_name, a.brand, a.model, a.serial_number, " +
-  "e.code AS entity_code, e.name AS entity_name, au.title, au.description, " +
+  "SELECT au.id, IF(au.vehicle_id IS NULL, 'asset', 'vehicle') AS source, COALESCE(a.asset_code, v.plate_number) AS asset_code, COALESCE(a.asset_name, TRIM(CONCAT_WS(' ', v.model, v.model_year))) AS asset_name, a.brand AS brand, COALESCE(a.model, v.model) AS model, COALESCE(a.serial_number, v.vin) AS serial_number, " +
+  "COALESCE(e.code, '') AS entity_code, COALESCE(e.name, oc.name, '') AS entity_name, au.title, au.description, " +
   "au.start_price, au.bid_step, " +
   iso("au.starts_at") + " AS starts_at, " +
   iso("au.ends_at") + " AS ends_at, " +
   "au.extend_minutes, au.pickup_location, au.pic_name, au.pic_title, au.status, " +
   "(SELECT MAX(b.amount) FROM auction_bids b WHERE b.auction_id = au.id) AS top_bid, " +
   "(SELECT COUNT(*) FROM auction_bids b WHERE b.auction_id = au.id) AS bid_count " +
-  "FROM auctions au JOIN assets a ON a.id = au.asset_id " +
-  "JOIN entities e ON e.id = a.entity_id ";
+  "FROM auctions au LEFT JOIN assets a ON a.id = au.asset_id " +
+  "LEFT JOIN entities e ON e.id = a.entity_id LEFT JOIN vehicles v ON v.id = au.vehicle_id LEFT JOIN companies oc ON oc.id = v.owner_id ";
 
 function shape(r: RowDataPacket) {
   return {
@@ -70,6 +70,7 @@ const baseFields = {
 
 const createSchema = z.object({
   asset_code: z.string().trim().toUpperCase(),
+  source: z.enum(["asset", "vehicle"]).default("asset"),
   ...baseFields,
 });
 const updateSchema = z.object(baseFields).partial();
@@ -111,6 +112,26 @@ auctionsRouter.get("/candidates", async (_req, res) => {
   }
 });
 
+auctionsRouter.get("/candidates/vehicles", async (_req, res) => {
+  try {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT v.plate_number AS asset_code,
+              TRIM(CONCAT_WS(' ', v.model, v.model_year)) AS asset_name,
+              COALESCE(v.vehicle_type, 'Kendaraan') AS category,
+              v.pool_location AS location
+         FROM vehicles v
+        WHERE v.status = 'Disposed'
+          AND NOT EXISTS (
+            SELECT 1 FROM auctions au
+             WHERE au.vehicle_id = v.id AND au.status <> 'cancelled')
+        ORDER BY v.plate_number LIMIT 500`,
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuat daftar kendaraan" });
+  }
+});
 auctionsRouter.get("/:id", async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) {
@@ -158,7 +179,7 @@ auctionsRouter.post("/", async (req, res) => {
     return;
   }
   const d = parsed.data;
-  if (!isValidAssetCode(d.asset_code)) {
+  if (d.source === "asset" && !isValidAssetCode(d.asset_code)) {
     res.status(400).json({ error: "Format kode aset tidak valid" });
     return;
   }
@@ -167,6 +188,50 @@ auctionsRouter.post("/", async (req, res) => {
     return;
   }
   try {
+    if (d.source === "vehicle") {
+      const plate = d.asset_code.replace(/\s+/g, "");
+      const [vs] = await pool.query<RowDataPacket[]>(
+        "SELECT id, status FROM vehicles WHERE REPLACE(plate_number, ' ', '') = ?",
+        [plate],
+      );
+      if (!vs[0]) {
+        res.status(404).json({ error: "Kendaraan tidak ditemukan" });
+        return;
+      }
+      if (vs[0].status !== "Disposed") {
+        res.status(422).json({ error: "Hanya kendaraan berstatus Disposed yang bisa dilelang" });
+        return;
+      }
+      const [vex] = await pool.query<RowDataPacket[]>(
+        "SELECT id FROM auctions WHERE vehicle_id = ? AND status <> 'cancelled' LIMIT 1",
+        [vs[0].id],
+      );
+      if (vex[0]) {
+        res.status(409).json({ error: "Kendaraan ini sudah punya lelang" });
+        return;
+      }
+      const [vins] = await pool.query<ResultSetHeader>(
+        `INSERT INTO auctions
+           (vehicle_id, title, description, start_price, bid_step, starts_at,
+            ends_at, extend_minutes, pickup_location, pic_name, pic_title, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')`,
+        [
+          vs[0].id,
+          d.title,
+          d.description ?? null,
+          d.start_price,
+          d.bid_step,
+          toDb(d.starts_at),
+          toDb(d.ends_at),
+          d.extend_minutes ?? 5,
+          d.pickup_location ?? null,
+          d.pic_name,
+          d.pic_title,
+        ],
+      );
+      res.status(201).json({ id: vins.insertId });
+      return;
+    }
     const [assets] = await pool.query<RowDataPacket[]>(
       "SELECT id, status FROM assets WHERE asset_code = ?",
       [d.asset_code],

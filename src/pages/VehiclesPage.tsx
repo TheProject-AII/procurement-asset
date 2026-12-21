@@ -6,7 +6,7 @@ import VehicleLabelModal from "../components/VehicleLabelModal";
 import { VehicleDocSlots, VehiclePhotoSlots } from "../components/VehicleFileSlots";
 
 const LIMIT = 20;
-const STATUSES: VehicleStatus[] = ["Active", "Non-Active", "Lost", "Sold"];
+const STATUSES: VehicleStatus[] = ["Active", "Non-Active", "Lost", "Sold", "Disposed"];
 const TYPES = ["Blackplated", "Logistic", "Motocycle"];
 
 const COLUMNS = [

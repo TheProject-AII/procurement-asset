@@ -27,7 +27,7 @@ const baseSchema = z.object({
   model_year: z.number().int().min(1980).max(2100).nullable().optional(),
   color: txt(40),
   pool_location: txt(60),
-  status: z.enum(["Active", "Non-Active", "Lost", "Sold"]).optional(),
+  status: z.enum(["Active", "Non-Active", "Lost", "Sold", "Disposed"]).optional(),
   stnk_expiry_5y: dateField,
   tax_expiry: dateField,
   notes: txt(500),

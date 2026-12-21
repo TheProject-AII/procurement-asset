@@ -72,7 +72,7 @@ export default function PublicAuctionsPage() {
     [items],
   );
   const conditions = useMemo(
-    () => Array.from(new Set((items ?? []).map((a) => a.asset_condition))),
+    () => Array.from(new Set((items ?? []).map((a) => a.asset_condition).filter(Boolean))),
     [items],
   );
 
