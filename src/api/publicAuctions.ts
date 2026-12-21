@@ -8,6 +8,10 @@ export interface PublicAuction {
   brand: string | null;
   model: string | null;
   asset_condition: string;
+  source: "asset" | "vehicle";
+  plate_masked: string | null;
+  vehicle_year: number | null;
+  vehicle_color: string | null;
   start_price: number;
   bid_step: number;
   top_bid: number | null;

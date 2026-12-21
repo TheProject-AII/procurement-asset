@@ -308,9 +308,9 @@ export default function PublicAuctionDetailPage() {
                     <dd>{a.category}</dd>
                   </div>
                   <div>
-                    <dt>Kondisi</dt>
+                    <dt>{a.source === "vehicle" ? "Nopol" : "Kondisi"}</dt>
                     <dd>
-                      {CONDITION_LABEL[a.asset_condition] ?? a.asset_condition}
+                      {a.source === "vehicle" ? (a.plate_masked ?? "-") : (CONDITION_LABEL[a.asset_condition] ?? a.asset_condition)}
                     </dd>
                   </div>
                   <div>
@@ -321,6 +321,18 @@ export default function PublicAuctionDetailPage() {
                     <dt>Model</dt>
                     <dd>{a.model || "-"}</dd>
                   </div>
+                  {a.source === "vehicle" && (
+                    <>
+                      <div>
+                        <dt>Tahun</dt>
+                        <dd>{a.vehicle_year ?? "-"}</dd>
+                      </div>
+                      <div>
+                        <dt>Warna</dt>
+                        <dd>{a.vehicle_color || "-"}</dd>
+                      </div>
+                    </>
+                  )}
                   <div className="pub-wide">
                     <dt>Lokasi pengambilan</dt>
                     <dd>{a.pickup_location || "-"}</dd>

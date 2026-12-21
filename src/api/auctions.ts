@@ -9,6 +9,7 @@ export interface AuctionRow {
   brand: string | null;
   model: string | null;
   serial_number: string | null;
+  source: "asset" | "vehicle";
   entity_code: string;
   entity_name: string;
   title: string;
@@ -52,6 +53,7 @@ export interface AuctionCandidate {
 }
 
 export interface AuctionInput {
+  source?: "asset" | "vehicle";
   asset_code: string;
   title: string;
   description: string | null;
@@ -72,6 +74,9 @@ export const listAuctions = (status?: string) =>
 
 export const getAuctionCandidates = () =>
   apiGet<AuctionCandidate[]>("/api/auctions/candidates");
+
+export const getVehicleAuctionCandidates = () =>
+  apiGet<AuctionCandidate[]>("/api/auctions/candidates/vehicles");
 
 export const getAuction = (id: number) =>
   apiGet<AuctionDetail>("/api/auctions/" + id);

@@ -1,0 +1,1 @@
+ALTER TABLE auctions ADD COLUMN vehicle_id INT UNSIGNED NULL AFTER asset_id

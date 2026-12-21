@@ -80,7 +80,7 @@ export default function AuctionLetterPage() {
   const itemRows: [string, string][] = d
     ? [
         ["Barang", d.asset_name],
-        ["Kode aset", d.asset_code],
+        [d.source === "vehicle" ? "Nopol" : "Kode aset", d.asset_code],
         ["Merek / model", [d.brand, d.model].filter(Boolean).join(" / ") || "-"],
         ["Nomor seri", d.serial_number || "-"],
         ["Penjual", d.entity_name],
