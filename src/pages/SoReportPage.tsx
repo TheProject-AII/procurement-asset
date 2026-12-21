@@ -3,6 +3,8 @@ import { ApiError } from "../api/client";
 import { getOpnameSummary, listOpnameAssets } from "../api/opnameReport";
 import type { OpnameAssetRow, OpnameSummary } from "../api/opnameReport";
 import { fmtDateTime } from "./prStatus";
+import type { ReactNode } from "react";
+import VehicleSoReport from "../components/VehicleSoReport";
 
 type Group = { key: string; label: string; total: number; checked: number };
 type StateFilter = "all" | "checked" | "unchecked";
@@ -77,7 +79,7 @@ function GroupTable({
   );
 }
 
-export default function SoReportPage() {
+function AssetReport({ switcher }: { switcher: ReactNode }) {
   const [from, setFrom] = useState(yearStart());
   const [to, setTo] = useState(todayStr());
   const [entity, setEntity] = useState("");
@@ -137,6 +139,7 @@ export default function SoReportPage() {
 
   return (
     <div className="page so-report">
+      {switcher}
       <h1 className="so-noprint">Laporan Stok Opname</h1>
 
       <div className="so-print-head">
@@ -320,4 +323,19 @@ export default function SoReportPage() {
       </div>
     </div>
   );
+}
+
+export default function SoReportPage() {
+  const [tab, setTab] = useState<"aset" | "kendaraan">("aset");
+  const switcher = (
+    <div className="au-switch so-noprint" style={{ marginBottom: 12 }}>
+      <button type="button" className={tab === "aset" ? "on" : ""} onClick={() => setTab("aset")}>
+        Aset
+      </button>
+      <button type="button" className={tab === "kendaraan" ? "on" : ""} onClick={() => setTab("kendaraan")}>
+        Kendaraan
+      </button>
+    </div>
+  );
+  return tab === "aset" ? <AssetReport switcher={switcher} /> : <VehicleSoReport switcher={switcher} />;
 }

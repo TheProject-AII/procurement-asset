@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 // Akun role "so" (petugas stok opname) hanya boleh memakai rute di bawah ini.
 const SO_ALLOWED: { method: string; re: RegExp }[] = [
   { method: "GET", re: /^\/[^/]+$/ }, // detail aset dan /master
+  { method: "GET", re: /^\/$/ }, // daftar aset
   { method: "PATCH", re: /^\/[^/]+$/ }, // ubah aset
   { method: "POST", re: /^\/[^/]+\/opname$/ }, // catat opname
   { method: "GET", re: /^\/[^/]+\/photos(\/[^/]+)?$/ },

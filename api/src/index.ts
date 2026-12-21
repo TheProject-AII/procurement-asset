@@ -22,6 +22,7 @@ import { publicVehiclesRouter } from "./routes/publicVehicles.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { vehiclesRouter } from "./routes/vehicles.js";
 import { vehicleFilesRouter } from "./routes/vehicleFiles.js";
+import { vehicleOpnameRouter, vehicleOpnameReportRouter } from "./routes/vehicleOpname.js";
 
 const app = express();
 
@@ -54,10 +55,12 @@ app.use("/api/vendors", requireAuth, requireAdmin, vendorsRouter);
 app.use("/api/pr", requireAuth, denySo, prRouter);
 app.use("/api/pr-admin", requireAuth, denySo, prAdminRouter);
 app.use("/api/stock", requireAuth, denySo, stockRouter);
+app.use("/api/opname-report/vehicles", requireAuth, vehicleOpnameReportRouter);
 app.use("/api/opname-report", requireAuth, opnameReportRouter);
 app.use("/api/auctions", requireAuth, auctionsRouter);
 app.use("/api/vehicles", requireAuth, vehiclesRouter);
 app.use("/api/vehicles", requireAuth, vehicleFilesRouter);
+app.use("/api/vehicles", requireAuth, vehicleOpnameRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

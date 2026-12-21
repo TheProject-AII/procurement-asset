@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getAssets } from "../api/assets";
 import LabelModal from "../components/LabelModal";
 import { Link } from "react-router-dom";
+import { useAuth } from "../auth/auth-context";
 import type { AssetListItem, AssetSortKey, Paginated } from "../types/api";
 
 const LIMIT = 20;
@@ -37,6 +38,7 @@ export default function AssetsPage() {
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [entity, setEntity] = useState("");
+  const { user } = useAuth();
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState<AssetSortKey | "">("");
@@ -250,7 +252,7 @@ export default function AssetsPage() {
                   </button>
                   <Link
                     className="btn-label"
-                    to={"/aset/" + a.asset_code + "/edit"}
+                    to={user?.role === "so" ? "/opname/" + a.asset_code : "/aset/" + a.asset_code + "/edit"}
                   >
                     Edit
                   </Link>

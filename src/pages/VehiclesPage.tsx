@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/auth-context";
 import { createVehicle, deleteVehicle, listCompanies, listVehicles, updateVehicle } from "../api/vehicles";
 import type { VehicleRow, VehicleStatus } from "../api/vehicles";
@@ -103,7 +104,9 @@ function fmtDate(s: string | null): string {
 
 export default function VehiclesPage() {
   const { user } = useAuth();
-  const canWrite = user?.role === "admin" || user?.role === "procurement";
+  const navigate = useNavigate();
+  const canDocs = user?.role === "admin" || user?.role === "procurement";
+  const canWrite = canDocs || user?.role === "so";
   const canDelete = user?.role === "admin";
 
   const [rows, setRows] = useState<VehicleRow[] | null>(null);
@@ -275,7 +278,7 @@ export default function VehiclesPage() {
     <div className="page assets-page">
       <div className="veh-head">
         <h1>Kendaraan</h1>
-        {canWrite && (
+        {canDocs && (
           <button type="button" className="veh-btn veh-primary" onClick={openNew}>
             Tambah kendaraan
           </button>
@@ -398,7 +401,10 @@ export default function VehiclesPage() {
                   </button>
                 </td>
                 <td>
-                  <button type="button" className="btn-label" onClick={() => openEdit(v)}>
+                  <button type="button" className="btn-label" onClick={() => navigate("/opname/k/" + encodeURIComponent(v.plate_number.replace(/\s+/g, "")))}>
+                Cek
+              </button>{" "}
+              <button type="button" className="btn-label" onClick={() => openEdit(v)}>
                     {canWrite ? "Edit" : "Detail"}
                   </button>
                 </td>
@@ -450,7 +456,7 @@ export default function VehiclesPage() {
               >
                 Foto
               </button>
-              {canWrite && (
+              {canDocs && (
                 <button
                   type="button"
                   className={tab === "dokumen" ? "on" : ""}
@@ -550,7 +556,7 @@ export default function VehiclesPage() {
               </>
             )}
             {tab === "foto" && editId !== null && <VehiclePhotoSlots vehicleId={editId} canEdit={canWrite} />}
-            {tab === "dokumen" && canWrite && editId !== null && <VehicleDocSlots vehicleId={editId} />}
+            {tab === "dokumen" && canDocs && editId !== null && <VehicleDocSlots vehicleId={editId} />}
             {err && <p className="veh-error">{err}</p>}
             <div className="veh-actions">
               {canDelete && editId !== null && (

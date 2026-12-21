@@ -15,6 +15,17 @@ function codeFromScan(text: string): string {
   }
 }
 
+// QR kendaraan berisi URL .../k/<nopol>; arahkan ke halaman cek kendaraan.
+function vehiclePathFromScan(text: string): string | null {
+  try {
+    const u = new URL(text.trim());
+    const m = /^\/k\/([^/]+)\/?$/.exec(u.pathname);
+    return m ? "/opname/k/" + m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function OpnamePage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,6 +50,12 @@ export default function OpnamePage() {
         { fps: 10, qrbox: { width: 240, height: 240 } },
         (text) => {
           if (handled.current) return;
+          const vp = vehiclePathFromScan(text);
+          if (vp) {
+            handled.current = true;
+            navigate(vp);
+            return;
+          }
           const code = codeFromScan(text);
           if (!code) return;
           handled.current = true;
