@@ -20,8 +20,9 @@ import {
 // Semua berkas lewat API ini (bucket privat), tidak ada link langsung.
 export const vehicleFilesRouter = Router();
 
-const canRead = allowRoles("admin", "procurement", "staff");
+const canRead = allowRoles("admin", "procurement", "staff", "so");
 const canWrite = allowRoles("admin", "procurement");
+const canPhoto = allowRoles("admin", "procurement", "so");
 const photoBody = express.raw({ type: "image/jpeg", limit: MAX_PHOTO_BYTES });
 const docBody = express.raw({ type: Object.keys(DOC_CONTENT_TYPES), limit: MAX_DOC_BYTES });
 
@@ -63,7 +64,7 @@ vehicleFilesRouter.get("/:id/photos", canRead, async (req, res) => {
   });
 });
 
-vehicleFilesRouter.put("/:id/photos/:slot", canWrite, photoBody, async (req, res) => {
+vehicleFilesRouter.put("/:id/photos/:slot", canPhoto, photoBody, async (req, res) => {
   const id = parseId(req.params.id);
   const slot = String(req.params.slot);
   if (id === null || !isVehiclePhotoSlot(slot)) {
@@ -125,7 +126,7 @@ vehicleFilesRouter.get("/:id/photos/:slot", canRead, async (req, res) => {
   obj.stream.pipe(res);
 });
 
-vehicleFilesRouter.delete("/:id/photos/:slot", canWrite, async (req, res) => {
+vehicleFilesRouter.delete("/:id/photos/:slot", canPhoto, async (req, res) => {
   const id = parseId(req.params.id);
   const slot = String(req.params.slot);
   if (id === null || !isVehiclePhotoSlot(slot)) {

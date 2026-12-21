@@ -13,7 +13,11 @@ export default function ProtectedRoute() {
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-  if (user.role === "so" && !location.pathname.startsWith("/opname")) {
+  const soOk =
+    location.pathname.startsWith("/opname") ||
+    location.pathname === "/aset" ||
+    location.pathname === "/kendaraan";
+  if (user.role === "so" && !soOk) {
     return <Navigate to="/opname" replace />;
   }
   if (user.role === "peminta" && !location.pathname.startsWith("/permintaan") && !location.pathname.startsWith("/stok")) {

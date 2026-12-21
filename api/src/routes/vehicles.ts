@@ -7,8 +7,9 @@ import { deletePhoto, isPhotoStorageConfigured } from "../photoStorage.js";
 
 export const vehiclesRouter = Router();
 
-const canRead = allowRoles("admin", "procurement", "staff");
+const canRead = allowRoles("admin", "procurement", "staff", "so");
 const canWrite = allowRoles("admin", "procurement");
+const canEdit = allowRoles("admin", "procurement", "so");
 const canDelete = allowRoles("admin");
 
 const dateRx = /^\d{4}-\d{2}-\d{2}$/;
@@ -112,7 +113,7 @@ vehiclesRouter.post("/", canWrite, async (req, res) => {
   }
 });
 
-vehiclesRouter.patch("/:id", canWrite, async (req, res) => {
+vehiclesRouter.patch("/:id", canEdit, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(400).json({ error: "ID tidak valid" });

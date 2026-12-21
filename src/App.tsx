@@ -11,6 +11,7 @@ import VendorsPage from "./pages/VendorsPage";
 import OpnamePage from "./pages/OpnamePage";
 import PublicVehiclePage from "./pages/PublicVehiclePage";
 import VehiclesPage from "./pages/VehiclesPage";
+import VehicleCheckPage from "./pages/VehicleCheckPage";
 import SoReportPage from "./pages/SoReportPage";
 import PermintaanPage from "./pages/PermintaanPage";
 import RiwayatPermintaanPage from "./pages/RiwayatPermintaanPage";
@@ -19,6 +20,7 @@ import ProcurementPage from "./pages/ProcurementPage";
 import StokPage from "./pages/StokPage";
 import MemoFinancePage from "./pages/MemoFinancePage";
 import LoginPage from "./pages/LoginPage";
+import SoLoginPage from "./pages/SoLoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
 import AuctionsPage from "./pages/AuctionsPage";
@@ -33,6 +35,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/so" element={<SoLoginPage />} />
           <Route path="/aset/external/:code" element={<PublicAssetPage />} />
           <Route path="/k/:plate" element={<PublicVehiclePage />} />
         <Route path="/lelang-umum" element={<PublicAuctionsPage />} />
@@ -58,6 +61,7 @@ function App() {
           <Route path="/lelang" element={<AuctionsPage />} />
           <Route path="/kendaraan" element={<VehiclesPage />} />
               <Route path="/opname/:code" element={<EditAssetPage opname />} />
+        <Route path="/opname/k/:plate" element={<VehicleCheckPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

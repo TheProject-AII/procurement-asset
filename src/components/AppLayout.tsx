@@ -68,6 +68,7 @@ export default function AppLayout() {
               <NavLink to="/aset/baru" className="menu-sub">Add Asset</NavLink>
             </>
           )}
+          {user?.role === "so" && (<><div className="menu-parent">Fixed Asset</div><NavLink to="/aset" end className="menu-sub">Aset Umum</NavLink><NavLink to="/kendaraan" className="menu-sub">Kendaraan</NavLink></>)}
           {user?.role === "peminta" && (<><NavLink to="/permintaan" end>Permintaan Barang</NavLink><NavLink to="/permintaan/riwayat">Riwayat Permintaan</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
 {(user?.role === "procurement" || user?.role === "admin") && (<><NavLink to="/procurement">Procurement</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
 {user?.role !== "peminta" && <NavLink to="/opname" end>Stok Opname</NavLink>}
@@ -89,6 +90,13 @@ export default function AppLayout() {
         aria-hidden="true"
       />
 
+      {user?.role === "so" && (
+        <nav className="so-bottom-nav" aria-label="Menu SO">
+          <NavLink to="/opname">Scan</NavLink>
+          <NavLink to="/aset" end>Aset</NavLink>
+          <NavLink to="/kendaraan">Kendaraan</NavLink>
+        </nav>
+      )}
       <div className="main">
         <header className="topbar">
           <button
