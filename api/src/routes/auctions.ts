@@ -373,7 +373,7 @@ auctionsRouter.post("/:id/cancel", async (req, res) => {
   }
   try {
     const [r] = await pool.query<ResultSetHeader>(
-      "UPDATE auctions SET status = 'cancelled' WHERE id = ? AND status IN ('draft', 'active')",
+      "UPDATE auctions SET status = 'cancelled' WHERE id = ? AND status IN ('draft', 'active', 'closed')",
       [id],
     );
     if (r.affectedRows === 0) {

@@ -23,6 +23,7 @@ export const vehicleFilesRouter = Router();
 const canRead = allowRoles("admin", "procurement", "staff", "so");
 const canWrite = allowRoles("admin", "procurement");
 const canPhoto = allowRoles("admin", "procurement", "so");
+const canDoc = allowRoles("admin", "procurement", "so");
 const photoBody = express.raw({ type: "image/jpeg", limit: MAX_PHOTO_BYTES });
 const docBody = express.raw({ type: Object.keys(DOC_CONTENT_TYPES), limit: MAX_DOC_BYTES });
 
@@ -151,7 +152,7 @@ vehicleFilesRouter.delete("/:id/photos/:slot", canPhoto, async (req, res) => {
 });
 
 // ---------- dokumen STNK / BPKB (admin, procurement saja) ----------
-vehicleFilesRouter.get("/:id/documents", canWrite, async (req, res) => {
+vehicleFilesRouter.get("/:id/documents", canDoc, async (req, res) => {
   const id = parseId(req.params.id);
   if (id === null) {
     res.status(400).json({ error: "ID tidak valid" });
@@ -174,7 +175,7 @@ vehicleFilesRouter.get("/:id/documents", canWrite, async (req, res) => {
   });
 });
 
-vehicleFilesRouter.put("/:id/documents/:slot", canWrite, docBody, async (req, res) => {
+vehicleFilesRouter.put("/:id/documents/:slot", canDoc, docBody, async (req, res) => {
   const id = parseId(req.params.id);
   const slot = String(req.params.slot);
   if (id === null || !isVehicleDocSlot(slot)) {
@@ -222,7 +223,7 @@ vehicleFilesRouter.put("/:id/documents/:slot", canWrite, docBody, async (req, re
   res.status(204).end();
 });
 
-vehicleFilesRouter.get("/:id/documents/:slot", canWrite, async (req, res) => {
+vehicleFilesRouter.get("/:id/documents/:slot", canDoc, async (req, res) => {
   const id = parseId(req.params.id);
   const slot = String(req.params.slot);
   if (id === null || !isVehicleDocSlot(slot)) {

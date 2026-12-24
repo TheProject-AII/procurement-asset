@@ -107,6 +107,7 @@ export default function VehiclesPage() {
   const navigate = useNavigate();
   const canDocs = user?.role === "admin" || user?.role === "procurement";
   const canWrite = canDocs || user?.role === "so";
+  const canDocView = canDocs || user?.role === "so";
   const canDelete = user?.role === "admin";
 
   const [rows, setRows] = useState<VehicleRow[] | null>(null);
@@ -456,7 +457,7 @@ export default function VehiclesPage() {
               >
                 Foto
               </button>
-              {canDocs && (
+              {canDocView && (
                 <button
                   type="button"
                   className={tab === "dokumen" ? "on" : ""}
@@ -556,7 +557,7 @@ export default function VehiclesPage() {
               </>
             )}
             {tab === "foto" && editId !== null && <VehiclePhotoSlots vehicleId={editId} canEdit={canWrite} />}
-            {tab === "dokumen" && canDocs && editId !== null && <VehicleDocSlots vehicleId={editId} />}
+            {tab === "dokumen" && canDocView && editId !== null && <VehicleDocSlots vehicleId={editId} canDelete={canDocs} />}
             {err && <p className="veh-error">{err}</p>}
             <div className="veh-actions">
               {canDelete && editId !== null && (

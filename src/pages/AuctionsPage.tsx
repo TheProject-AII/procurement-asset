@@ -95,7 +95,7 @@ const CONFIRM_TEXT = {
   },
   cancel: {
     title: "Yakin batalkan lelang?",
-    body: "Lelang dibatalkan dan tawaran yang masuk tidak lagi diproses.",
+    body: "Lelang dibatalkan dan tawaran yang masuk tidak lagi diproses. Unit bisa dilelang lagi lewat Buat Lelang.",
     ok: "Ya, batalkan",
     danger: true,
   },
@@ -696,7 +696,7 @@ export default function AuctionsPage() {
                   Tandai terjual
                 </button>
               )}
-              {(detail.status === "draft" || detail.status === "active") && (
+              {(detail.status === "draft" || detail.status === "active" || detail.status === "closed") && (
                 <button
                   type="button"
                   className="btn-danger"

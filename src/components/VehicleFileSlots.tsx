@@ -148,7 +148,7 @@ export function VehiclePhotoSlots({ vehicleId, canEdit }: { vehicleId: number; c
   );
 }
 
-export function VehicleDocSlots({ vehicleId }: { vehicleId: number }) {
+export function VehicleDocSlots({ vehicleId, canDelete = true }: { vehicleId: number; canDelete?: boolean }) {
   const [docs, setDocs] = useState<VehicleDocInfo[]>([]);
   const [configured, setConfigured] = useState(true);
   const [busy, setBusy] = useState<VehicleDocSlot | null>(null);
@@ -233,7 +233,7 @@ export function VehicleDocSlots({ vehicleId }: { vehicleId: number }) {
                     )}
                     <Pick label="Kamera" accept="image/*" camera disabled={locked} onFile={(f) => void onPick(s.key, f)} />
                     <Pick label="Pilih berkas" accept="image/*,application/pdf" camera={false} disabled={locked} onFile={(f) => void onPick(s.key, f)} />
-                    {d && (
+                    {d && canDelete && (
                       <button type="button" className="btn-label" disabled={busy !== null} onClick={() => void onDelete(s.key)}>
                         Hapus
                       </button>
@@ -245,7 +245,7 @@ export function VehicleDocSlots({ vehicleId }: { vehicleId: number }) {
           );
         })}
       </div>
-      <p className="form-hint">Gambar atau PDF, maks. 5 MB per berkas. Hanya admin dan procurement yang bisa melihat.</p>
+      <p className="form-hint">Gambar atau PDF, maks. 5 MB per berkas. Hanya admin, procurement, dan SO yang bisa melihat.</p>
     </div>
   );
 }
