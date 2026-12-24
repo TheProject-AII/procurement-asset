@@ -91,7 +91,15 @@ export const deleteVehicleDoc = (id: number, slot: VehicleDocSlot) =>
 // PDF dikirim apa adanya; gambar dikecilkan jadi JPEG. Maks 5 MB.
 export async function prepareDocument(file: File) {
   const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  const blob: Blob = isPdf ? file : await resizeToJpeg(file, 2000, 0.9);
+  let blob: Blob = file;
+  if (!isPdf) {
+    // Server menolak kiriman besar (nginx ~1 MB): turunkan ukuran bertahap sampai muat.
+    const steps: [number, number][] = [[2000, 0.85], [1800, 0.8], [1600, 0.75], [1400, 0.7], [1200, 0.65]];
+    for (const [side, q] of steps) {
+      blob = await resizeToJpeg(file, side, q);
+      if (blob.size <= 900_000) break;
+    }
+  }
   const type = isPdf ? "application/pdf" : "image/jpeg";
   if (blob.size > MAX_DOC_BYTES) throw new Error("Berkas terlalu besar (maks. 5 MB)");
   return { blob, type, name: file.name };
