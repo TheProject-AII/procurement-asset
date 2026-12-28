@@ -3,6 +3,7 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { pool } from "../db.js";
 import { allowRoles } from "../roleGuard.js";
+import { UNITS } from "./purchaseRequests.js";
 
 export const fmsPartsRouter = Router();
 
@@ -27,6 +28,10 @@ function toPart(r: RowDataPacket) {
     is_active: Number(r.is_active) === 1,
   };
 }
+
+fmsPartsRouter.get("/units", canRead, (_req, res) => {
+  res.json({ data: UNITS });
+});
 
 fmsPartsRouter.get("/", canRead, async (_req, res) => {
   const [rows] = await pool.query<RowDataPacket[]>(

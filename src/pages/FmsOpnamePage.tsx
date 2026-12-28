@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/auth-context";
 import { listParts } from "../api/fmsParts";
@@ -10,6 +11,26 @@ const errMsg = (e: unknown, fallback: string) =>
 const nf = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const overlay: CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  background: "rgba(0,0,0,0.45)",
+  zIndex: 1000,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 16,
+};
+
+const dialog: CSSProperties = {
+  background: "#fff",
+  color: "#111",
+  borderRadius: 12,
+  width: "min(480px, 100%)",
+  padding: 20,
+  boxShadow: "0 10px 40px rgba(0,0,0,0.3)",
+};
+
 export default function FmsOpnamePage() {
   const { user } = useAuth();
   const canEdit = user?.role === "admin";
@@ -18,7 +39,36 @@ export default function FmsOpnamePage() {
   const [kondisi, setKondisi] = useState<PartKondisi>("new");
   const [search, setSearch] = useState("");
   const [counts, setCounts] = useState<Record<number, string>>({});
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [noteFor, setNoteFor] = useState<Part | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+
+  const openNote = (p: Part) => {
+    setNoteDraft(notes[p.id] ?? "");
+    setNoteFor(p);
+  };
+
+  const saveNote = () => {
+    if (!noteFor) return;
+    const v = noteDraft.trim();
+    const id = noteFor.id;
+    setNotes((m) => {
+      const next = { ...m };
+      if (v === "") delete next[id];
+      else next[id] = v;
+      return next;
+    });
+    setNoteFor(null);
+  };
+
+  useEffect(() => {
+    if (!noteFor) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNoteFor(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [noteFor]);
   const [saving, setSaving] = useState(false);
   const [info, setInfo] = useState("");
 
@@ -53,14 +103,14 @@ export default function FmsOpnamePage() {
   const save = async () => {
     setInfo("");
     setError("");
-    const items: { part_id: number; counted: number }[] = [];
+    const items: { part_id: number; counted: number; note: string | null }[] = [];
     for (const p of filled) {
       const n = Number(counts[p.id]);
       if (!Number.isFinite(n) || n < 0) {
         setError("Hasil hitung tidak valid untuk: " + p.name);
         return;
       }
-      items.push({ part_id: p.id, counted: round2(n) });
+      items.push({ part_id: p.id, counted: round2(n), note: (notes[p.id] ?? "").trim() || null });
     }
     if (items.length === 0) {
       setError("Belum ada hasil hitung yang diisi");
@@ -73,10 +123,10 @@ export default function FmsOpnamePage() {
     if (!ok) return;
     setSaving(true);
     try {
-      const r = await submitOpname({ note: note.trim() || null, items });
+      const r = await submitOpname({ items });
       setInfo("Opname tersimpan: " + r.data.counted + " barang dihitung, " + r.data.changed + " berubah.");
       setCounts({});
-      setNote("");
+      setNotes({});
       load();
     } catch (e) {
       setError(errMsg(e, "Gagal menyimpan opname"));
@@ -105,12 +155,6 @@ export default function FmsOpnamePage() {
         />
         {canEdit && (
           <>
-            <input
-              style={{ minWidth: 220 }}
-              placeholder="Catatan opname (opsional)"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
             <button type="button" className="veh-btn" disabled={saving || filled.length === 0} onClick={() => void save()}>
               {saving ? "Menyimpan..." : "Simpan opname (" + filled.length + ")"}
             </button>
@@ -131,17 +175,18 @@ export default function FmsOpnamePage() {
               <th>Stok sistem</th>
               <th>Hasil hitung</th>
               <th>Selisih</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {rows === null && !error && (
               <tr>
-                <td colSpan={5}>Memuat...</td>
+                <td colSpan={6}>Memuat...</td>
               </tr>
             )}
             {rows !== null && filtered.length === 0 && (
               <tr>
-                <td colSpan={5}>Tidak ada barang.</td>
+                <td colSpan={6}>Tidak ada barang.</td>
               </tr>
             )}
             {filtered.map((p) => {
@@ -176,12 +221,54 @@ export default function FmsOpnamePage() {
                   >
                     {diff === null ? "-" : (diff > 0 ? "+" : "") + nf(diff)}
                   </td>
+                  <td style={{ textAlign: "right" }}>
+                    <button
+                      type="button"
+                      className="veh-btn"
+                      disabled={!canEdit}
+                      title={notes[p.id] ?? ""}
+                      onClick={() => openNote(p)}
+                    >
+                      {(notes[p.id] ?? "").trim() ? "Catatan *" : "Catatan"}
+                    </button>
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-    </div>
+      {noteFor && (
+        <div
+          style={overlay}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setNoteFor(null);
+          }}
+        >
+          <div style={dialog} role="dialog" aria-modal="true" aria-label="Catatan opname">
+            <h2 style={{ marginTop: 0 }}>Catatan: {noteFor.name}</h2>
+            <p style={{ color: "#555", marginTop: 0 }}>
+              Stok sistem {nf(noteFor.qty)} {noteFor.unit}
+            </p>
+            <textarea
+              autoFocus
+              rows={3}
+              maxLength={300}
+              style={{ width: "100%" }}
+              placeholder="Alasan selisih (opsional)"
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+              <button type="button" className="veh-btn" onClick={() => setNoteFor(null)}>
+                Batal
+              </button>
+              <button type="button" className="veh-btn" onClick={saveNote}>
+                Simpan catatan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}    </div>
   );
 }

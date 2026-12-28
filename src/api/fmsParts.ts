@@ -38,3 +38,5 @@ export const createPart = (body: PartCreate) =>
 
 export const updatePart = (id: number, body: PartPatch) =>
   apiPatch<{ ok: boolean }>("/api/fms/parts/" + id, body);
+
+export const listPartUnits = () => apiGet<{ data: string[] }>("/api/fms/parts/units");

@@ -33,6 +33,6 @@ export function listHistory(f: HistoryFilter) {
   return apiGet<{ data: HistoryRow[] }>("/api/fms/stock/history" + (s ? "?" + s : ""));
 }
 
-export function submitOpname(body: { note: string | null; items: { part_id: number; counted: number }[] }) {
+export function submitOpname(body: { items: { part_id: number; counted: number; note: string | null }[] }) {
   return apiPost<{ data: { counted: number; changed: number } }>("/api/fms/stock/opname", body);
 }

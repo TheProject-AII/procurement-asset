@@ -7,7 +7,7 @@ import { allowRoles } from "../roleGuard.js";
 
 export const prRouter = Router();
 
-const UNITS = [
+export const UNITS = [
   "pcs",
   "unit",
   "buah",

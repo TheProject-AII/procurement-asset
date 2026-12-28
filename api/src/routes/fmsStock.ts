@@ -10,12 +10,12 @@ const canRead = allowRoles("admin", "manager", "mekanik");
 const canWrite = allowRoles("admin");
 
 const opnameSchema = z.object({
-  note: z.string().trim().max(300).nullable().optional(),
   items: z
     .array(
       z.object({
         part_id: z.number().int().positive(),
         counted: z.number().min(0).max(99999999),
+        note: z.string().trim().max(300).nullable().optional(),
       }),
     )
     .min(1)
@@ -29,7 +29,6 @@ fmsStockRouter.post("/opname", canWrite, async (req, res) => {
     return;
   }
   const { items } = parsed.data;
-  const note = parsed.data.note ? parsed.data.note : null;
   if (new Set(items.map((i) => i.part_id)).size !== items.length) {
     res.status(400).json({ error: "Ada barang yang terkirim dua kali" });
     return;
@@ -55,7 +54,7 @@ fmsStockRouter.post("/opname", canWrite, async (req, res) => {
       await conn.query(
         `INSERT INTO fms_part_history (part_id, action, qty_before, qty_after, note, user_id)
          VALUES (?, 'opname', ?, ?, ?, ?)`,
-        [it.part_id, before, after, note, userId],
+        [it.part_id, before, after, it.note ? it.note : null, userId],
       );
       if (before !== after) changed += 1;
     }

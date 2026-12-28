@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/auth-context";
-import { createPart, listParts, updatePart } from "../api/fmsParts";
+import { createPart, listPartUnits, listParts, updatePart } from "../api/fmsParts";
 import type { Part, PartKind, PartKondisi } from "../api/fmsParts";
 import ExportButtons from "../components/ExportButtons";
 import { emailPdf, exportExcel, printTable } from "../exportTable";
@@ -98,6 +98,12 @@ export default function FmsPartsPage() {
   const [form, setForm] = useState<Form | null>(null);
   const [formErr, setFormErr] = useState("");
   const [saving, setSaving] = useState(false);
+  const [units, setUnits] = useState<string[]>(["pcs"]);
+  useEffect(() => {
+    listPartUnits()
+      .then((r) => setUnits(r.data))
+      .catch(() => undefined);
+  }, []);
 
   const load = useCallback(() => {
     listParts()
@@ -327,7 +333,13 @@ export default function FmsPartsPage() {
               </label>
               <label style={lbl}>
                 <span>Satuan</span>
-                <input value={form.unit} onChange={(e) => set("unit", e.target.value)} />
+                <select value={form.unit} onChange={(e) => set("unit", e.target.value)}>
+                  {(units.includes(form.unit) ? units : [form.unit, ...units]).map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
               </label>
               {form.id === null ? (
                 <label style={lbl}>
