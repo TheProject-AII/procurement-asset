@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import ExportButtons from "../components/ExportButtons";
+import { emailPdf } from "../exportTable";
+import type { ExportColumn } from "../exportTable";
 import { ApiError } from "../api/client";
 import { getOpnameSummary, listOpnameAssets } from "../api/opnameReport";
 import type { OpnameAssetRow, OpnameSummary } from "../api/opnameReport";
@@ -24,6 +27,21 @@ const pctNum = (c: number, t: number) => (t === 0 ? 0 : Math.round((c * 100) / t
 const pct = (c: number, t: number) =>
   t === 0 ? "0" : (Math.round((c * 1000) / t) / 10).toFixed(1).replace(".", ",");
 
+const soNote = (r: { changed_fields: string | null; note: string | null }) =>
+  [r.changed_fields ? "Diubah: " + r.changed_fields : "", r.note ?? ""]
+    .filter((x) => x)
+    .join(" - ") || "-";
+
+const EXPORT_COLS: ExportColumn<OpnameAssetRow>[] = [
+  { header: "Kode", value: (r) => r.asset_code, width: 18 },
+  { header: "Nama aset", value: (r) => r.asset_name, width: 32 },
+  { header: "Perusahaan", value: (r) => r.entity_code, width: 12 },
+  { header: "Divisi", value: (r) => r.division_code, width: 12 },
+  { header: "Lokasi", value: (r) => r.location, width: 20 },
+  { header: "Dicek", value: (r) => (r.checked_at ? fmtDateTime(r.checked_at) : "Belum dicek"), width: 18 },
+  { header: "Petugas", value: (r) => r.by_name ?? "-", width: 16 },
+  { header: "Keterangan", value: (r) => soNote(r), width: 30 },
+];
 function GroupTable({
   title,
   first,
@@ -137,6 +155,12 @@ function AssetReport({ switcher }: { switcher: ReactNode }) {
 
   const entLabel = entity === "" ? "Semua perusahaan" : entity;
 
+  const stLabel = state === "checked" ? "Sudah dicek" : state === "unchecked" ? "Belum dicek" : "Semua aset";
+  const soSubtitle =
+    "Periode: " + dmy(from) + " s/d " + dmy(to) + " | Perusahaan: " + entLabel +
+    (location ? " | Lokasi: " + location : "") + " | " + stLabel +
+    (sum ? " | Total: " + num(sum.total) + ", sudah dicek: " + num(sum.checked) + ", belum: " + num(sum.unchecked) : "");
+
   return (
     <div className="page so-report">
       {switcher}
@@ -197,23 +221,7 @@ function AssetReport({ switcher }: { switcher: ReactNode }) {
           <option value="checked">Sudah dicek</option>
           <option value="unchecked">Belum dicek</option>
         </select>
-        <button type="button" className="btn-pdf" onClick={() => window.print()}>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5" />
-          </svg>{" "}
-          Cetak / Simpan PDF
-        </button>
+        <ExportButtons count={rows ? rows.length : 0} onPdf={() => window.print()} onEmail={() => void emailPdf("Laporan Stok Opname", soSubtitle, "laporan_so_aset", EXPORT_COLS, rows ?? []).catch((e: unknown) => window.alert(e instanceof Error ? e.message : "Gagal menyiapkan email"))} />
       </div>
 
       {badPeriod && <p className="error">Periode tidak valid: tanggal awal harus sebelum tanggal akhir.</p>}
