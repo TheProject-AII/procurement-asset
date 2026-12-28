@@ -1,0 +1,1 @@
+ALTER TABLE fms_parts MODIFY kondisi VARCHAR(20) NOT NULL DEFAULT 'baru';

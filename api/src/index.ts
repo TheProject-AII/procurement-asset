@@ -23,6 +23,9 @@ import { dashboardRouter } from "./routes/dashboard.js";
 import { vehiclesRouter } from "./routes/vehicles.js";
 import { vehicleFilesRouter } from "./routes/vehicleFiles.js";
 import { vehicleOpnameRouter, vehicleOpnameReportRouter } from "./routes/vehicleOpname.js";
+import { fmsTechniciansRouter } from "./routes/fmsTechnicians.js";
+import { fmsPartsRouter } from "./routes/fmsParts.js";
+import { fmsStockRouter } from "./routes/fmsStock.js";
 
 const app = express();
 
@@ -61,6 +64,9 @@ app.use("/api/auctions", requireAuth, auctionsRouter);
 app.use("/api/vehicles", requireAuth, vehiclesRouter);
 app.use("/api/vehicles", requireAuth, vehicleFilesRouter);
 app.use("/api/vehicles", requireAuth, vehicleOpnameRouter);
+app.use("/api/fms/technicians", requireAuth, fmsTechniciansRouter);
+app.use("/api/fms/parts", requireAuth, fmsPartsRouter);
+app.use("/api/fms/stock", requireAuth, fmsStockRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

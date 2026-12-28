@@ -23,6 +23,10 @@ import LoginPage from "./pages/LoginPage";
 import SoLoginPage from "./pages/SoLoginPage";
 import AreaPickerPage from "./pages/AreaPickerPage";
 import WorkshopHomePage from "./pages/WorkshopHomePage";
+import FmsTechniciansPage from "./pages/FmsTechniciansPage";
+import FmsPartsPage from "./pages/FmsPartsPage";
+import FmsOpnamePage from "./pages/FmsOpnamePage";
+import FmsHistoryPage from "./pages/FmsHistoryPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
 import AuctionsPage from "./pages/AuctionsPage";
@@ -49,6 +53,10 @@ function App() {
         <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/workshop" element={<WorkshopHomePage />} />
+              <Route path="/workshop/teknisi" element={<FmsTechniciansPage />} />
+              <Route path="/workshop/sparepart/:kondisi" element={<FmsPartsPage />} />
+              <Route path="/workshop/opname" element={<FmsOpnamePage />} />
+              <Route path="/workshop/riwayat" element={<FmsHistoryPage />} />
               <Route path="/aset" element={<AssetsPage />} />
               <Route path="/aset/baru" element={<AddAssetPage />} />
               <Route path="/aset/:code/edit" element={<EditAssetPage />} />

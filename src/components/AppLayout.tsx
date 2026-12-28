@@ -43,12 +43,29 @@ export default function AppLayout() {
   const handleSignOut = async () => {
     const wasSo = user?.role === "so";
     await signOut();
-    try { sessionStorage.removeItem("prime_area"); } catch { /* abaikan */ }
+    try {
+      sessionStorage.removeItem("prime_area");
+    } catch {
+      /* abaikan */
+    }
     navigate(wasSo ? "/so" : "/login", { replace: true });
   };
 
   const initial = (user?.name ?? "?").trim().charAt(0).toUpperCase();
-  const roleLabel = user?.role === "admin" ? "Administrator" : user?.role === "so" ? "Petugas SO" : user?.role === "peminta" ? "Peminta" : user?.role === "procurement" ? "Procurement" : user?.role === "manager" ? "Manager" : user?.role === "mekanik" ? "Mekanik" : "Staff";
+  const roleLabel =
+    user?.role === "admin"
+      ? "Administrator"
+      : user?.role === "so"
+        ? "Petugas SO"
+        : user?.role === "peminta"
+          ? "Peminta"
+          : user?.role === "procurement"
+            ? "Procurement"
+            : user?.role === "manager"
+              ? "Manager"
+              : user?.role === "mekanik"
+                ? "Mekanik"
+                : "Staff";
 
   return (
     <div className={"layout" + (navOpen ? " nav-open" : "")}>
@@ -62,50 +79,122 @@ export default function AppLayout() {
         <nav className="menu" onClick={() => setNavOpen(false)}>
           {inWorkshop && (
             <>
-              <div className="menu-group">FMS</div>
-              <NavLink to="/workshop" end>Beranda</NavLink>
-              <div className="menu-parent">Perbaikan</div>
-              <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>SPK Perbaikan (segera hadir)</span>
-              <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>Repair Cost (segera hadir)</span>
+              <NavLink to="/workshop" end>Dashboard</NavLink>
+              <div className="menu-parent">Master</div>
+              <NavLink to="/workshop/teknisi" className="menu-sub">
+                Teknisi
+              </NavLink>
+              <div className="menu-parent">Maintenance</div>
+              <span
+                className="menu-sub"
+                style={{ opacity: 0.5, cursor: "default" }}
+              >
+                SPK Perbaikan (segera hadir)
+              </span>
+              <span
+                className="menu-sub"
+                style={{ opacity: 0.5, cursor: "default" }}
+              >
+                Repair Cost (segera hadir)
+              </span>
               <div className="menu-parent">Sparepart</div>
-              <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>Master dan Stok (segera hadir)</span>
+              <NavLink to="/workshop/sparepart/new" className="menu-sub">
+                New
+              </NavLink>
+              <NavLink
+                to="/workshop/sparepart/refurbished"
+                className="menu-sub"
+              >
+                Refurbished
+              </NavLink>
+              <NavLink to="/workshop/opname" className="menu-sub">
+                Stock Opname
+              </NavLink>
+              <NavLink to="/workshop/riwayat" className="menu-sub">
+                Riwayat
+              </NavLink>
               {(user?.role === "admin" || user?.role === "manager") && (
                 <>
                   <div className="menu-group">Persetujuan</div>
-                  <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>Menunggu Persetujuan (segera hadir)</span>
+                  <span
+                    className="menu-sub"
+                    style={{ opacity: 0.5, cursor: "default" }}
+                  >
+                    Menunggu Persetujuan (segera hadir)
+                  </span>
                 </>
               )}
             </>
           )}
           {!inWorkshop && (
-          <>
-          <div className="menu-group">Main</div>
-          {user?.role !== "so" && user?.role !== "peminta" && (
             <>
-              <NavLink to="/" end>
-                Dashboard
-              </NavLink>
-              <div className="menu-parent">Fixed Asset</div>
-              <NavLink to="/aset" end className="menu-sub">Aset Umum</NavLink>
-              <NavLink to="/kendaraan" className="menu-sub">Kendaraan</NavLink>
-              <NavLink to="/aset/baru" className="menu-sub">Add Asset</NavLink>
+              <div className="menu-group">Main</div>
+              {user?.role !== "so" && user?.role !== "peminta" && (
+                <>
+                  <NavLink to="/" end>
+                    Dashboard
+                  </NavLink>
+                  <div className="menu-parent">Fixed Asset</div>
+                  <NavLink to="/aset" end className="menu-sub">
+                    Aset Umum
+                  </NavLink>
+                  <NavLink to="/kendaraan" className="menu-sub">
+                    Kendaraan
+                  </NavLink>
+                  <NavLink to="/aset/baru" className="menu-sub">
+                    Add Asset
+                  </NavLink>
+                </>
+              )}
+              {user?.role === "so" && (
+                <>
+                  <div className="menu-parent">Fixed Asset</div>
+                  <NavLink to="/aset" end className="menu-sub">
+                    Aset Umum
+                  </NavLink>
+                  <NavLink to="/kendaraan" className="menu-sub">
+                    Kendaraan
+                  </NavLink>
+                </>
+              )}
+              {user?.role === "peminta" && (
+                <>
+                  <NavLink to="/permintaan" end>
+                    Permintaan Barang
+                  </NavLink>
+                  <NavLink to="/permintaan/riwayat">Riwayat Permintaan</NavLink>
+                  <NavLink to="/stok">Data Stok</NavLink>
+                </>
+              )}
+              {(user?.role === "procurement" || user?.role === "admin") && (
+                <>
+                  <NavLink to="/procurement">Procurement</NavLink>
+                  <NavLink to="/stok">Data Stok</NavLink>
+                </>
+              )}
+              {user?.role !== "peminta" && (
+                <NavLink to="/opname" end>
+                  Stok Opname
+                </NavLink>
+              )}
+              {(user?.role === "so" ||
+                user?.role === "procurement" ||
+                user?.role === "admin") && (
+                <NavLink to="/opname/laporan">Laporan SO</NavLink>
+              )}
+              {(user?.role === "admin" || user?.role === "procurement") && (
+                <NavLink to="/lelang">Lelang</NavLink>
+              )}
+              {(user?.role === "admin" || user?.role === "procurement") && (
+                <>
+                  <div className="menu-group">Master</div>
+                  <NavLink to="/vendor">Vendor</NavLink>
+                  <div className="menu-group">Administrasi</div>
+                  <NavLink to="/pengguna">Prime User</NavLink>
+                </>
+              )}
             </>
           )}
-          {user?.role === "so" && (<><div className="menu-parent">Fixed Asset</div><NavLink to="/aset" end className="menu-sub">Aset Umum</NavLink><NavLink to="/kendaraan" className="menu-sub">Kendaraan</NavLink></>)}
-          {user?.role === "peminta" && (<><NavLink to="/permintaan" end>Permintaan Barang</NavLink><NavLink to="/permintaan/riwayat">Riwayat Permintaan</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
-{(user?.role === "procurement" || user?.role === "admin") && (<><NavLink to="/procurement">Procurement</NavLink><NavLink to="/stok">Data Stok</NavLink></>)}
-{user?.role !== "peminta" && <NavLink to="/opname" end>Stok Opname</NavLink>}
-          {(user?.role === "so" || user?.role === "procurement" || user?.role === "admin") && <NavLink to="/opname/laporan">Laporan SO</NavLink>}
-          {(user?.role === "admin" || user?.role === "procurement") && <NavLink to="/lelang">Lelang</NavLink>}
-          {(user?.role === "admin" || user?.role === "procurement") && (
-            <>
-              <div className="menu-group">Master</div>
-              <NavLink to="/vendor">Vendor</NavLink>
-              <div className="menu-group">Administrasi</div>
-              <NavLink to="/pengguna">Prime User</NavLink>
-            </>
-          )}
-          </>)}
         </nav>
       </aside>
       <div
@@ -117,7 +206,9 @@ export default function AppLayout() {
       {user?.role === "so" && (
         <nav className="so-bottom-nav" aria-label="Menu SO">
           <NavLink to="/opname">Scan</NavLink>
-          <NavLink to="/aset" end>Aset</NavLink>
+          <NavLink to="/aset" end>
+            Aset
+          </NavLink>
           <NavLink to="/kendaraan">Kendaraan</NavLink>
         </nav>
       )}
@@ -165,7 +256,20 @@ export default function AppLayout() {
               <div className="profile-menu" role="menu">
                 <div className="profile-email">{user?.email}</div>
                 {(user?.role === "admin" || user?.role === "manager") && (
-                  <button type="button" role="menuitem" onClick={() => { try { sessionStorage.removeItem("prime_area"); } catch { /* abaikan */ } navigate("/pilih-area"); }}>Ganti area</button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      try {
+                        sessionStorage.removeItem("prime_area");
+                      } catch {
+                        /* abaikan */
+                      }
+                      navigate("/pilih-area");
+                    }}
+                  >
+                    Ganti area
+                  </button>
                 )}
                 <button type="button" role="menuitem" onClick={handleSignOut}>
                   Keluar

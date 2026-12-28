@@ -1,0 +1,8 @@
+CREATE TABLE fms_technicians (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  employee_id INT NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_fms_tech_employee (employee_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
