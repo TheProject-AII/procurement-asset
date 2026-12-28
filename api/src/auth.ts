@@ -8,7 +8,7 @@ export interface SessionUser {
   id: number;
   email: string;
   name: string;
-  role: "admin" | "staff" | "so" | "peminta" | "procurement";
+  role: "admin" | "staff" | "so" | "peminta" | "procurement" | "mekanik" | "manager";
 }
 
 function getSecret(): Uint8Array {

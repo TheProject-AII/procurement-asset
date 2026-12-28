@@ -21,6 +21,8 @@ import StokPage from "./pages/StokPage";
 import MemoFinancePage from "./pages/MemoFinancePage";
 import LoginPage from "./pages/LoginPage";
 import SoLoginPage from "./pages/SoLoginPage";
+import AreaPickerPage from "./pages/AreaPickerPage";
+import WorkshopHomePage from "./pages/WorkshopHomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PublicAssetPage from "./pages/PublicAssetPage";
 import AuctionsPage from "./pages/AuctionsPage";
@@ -43,8 +45,10 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/lelang/:id/surat/:jenis" element={<AuctionLetterPage />} />
             <Route path="/lelang/:id/usulan" element={<AuctionProposalPage />} />
+        <Route path="/pilih-area" element={<AreaPickerPage />} />
         <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/workshop" element={<WorkshopHomePage />} />
               <Route path="/aset" element={<AssetsPage />} />
               <Route path="/aset/baru" element={<AddAssetPage />} />
               <Route path="/aset/:code/edit" element={<EditAssetPage />} />

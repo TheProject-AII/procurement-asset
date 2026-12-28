@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/auth-context";
 import logoDark from "../assets/prime-logo.png";
 import logoWhite from "../assets/prime-logo-white.png";
@@ -7,6 +7,8 @@ import logoWhite from "../assets/prime-logo-white.png";
 export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const wkPath = useLocation().pathname;
+  const inWorkshop = wkPath === "/workshop" || wkPath.startsWith("/workshop/");
   const [open, setOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -41,11 +43,12 @@ export default function AppLayout() {
   const handleSignOut = async () => {
     const wasSo = user?.role === "so";
     await signOut();
+    try { sessionStorage.removeItem("prime_area"); } catch { /* abaikan */ }
     navigate(wasSo ? "/so" : "/login", { replace: true });
   };
 
   const initial = (user?.name ?? "?").trim().charAt(0).toUpperCase();
-  const roleLabel = user?.role === "admin" ? "Administrator" : user?.role === "so" ? "Petugas SO" : user?.role === "peminta" ? "Peminta" : user?.role === "procurement" ? "Procurement" : "Staff";
+  const roleLabel = user?.role === "admin" ? "Administrator" : user?.role === "so" ? "Petugas SO" : user?.role === "peminta" ? "Peminta" : user?.role === "procurement" ? "Procurement" : user?.role === "manager" ? "Manager" : user?.role === "mekanik" ? "Mekanik" : "Staff";
 
   return (
     <div className={"layout" + (navOpen ? " nav-open" : "")}>
@@ -57,6 +60,25 @@ export default function AppLayout() {
           </picture>
         </div>
         <nav className="menu" onClick={() => setNavOpen(false)}>
+          {inWorkshop && (
+            <>
+              <div className="menu-group">FMS</div>
+              <NavLink to="/workshop" end>Beranda</NavLink>
+              <div className="menu-parent">Perbaikan</div>
+              <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>SPK Perbaikan (segera hadir)</span>
+              <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>Repair Cost (segera hadir)</span>
+              <div className="menu-parent">Sparepart</div>
+              <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>Master dan Stok (segera hadir)</span>
+              {(user?.role === "admin" || user?.role === "manager") && (
+                <>
+                  <div className="menu-group">Persetujuan</div>
+                  <span className="menu-sub" style={{ opacity: 0.5, cursor: "default" }}>Menunggu Persetujuan (segera hadir)</span>
+                </>
+              )}
+            </>
+          )}
+          {!inWorkshop && (
+          <>
           <div className="menu-group">Main</div>
           {user?.role !== "so" && user?.role !== "peminta" && (
             <>
@@ -83,6 +105,7 @@ export default function AppLayout() {
               <NavLink to="/pengguna">Prime User</NavLink>
             </>
           )}
+          </>)}
         </nav>
       </aside>
       <div
@@ -141,6 +164,9 @@ export default function AppLayout() {
             {open && (
               <div className="profile-menu" role="menu">
                 <div className="profile-email">{user?.email}</div>
+                {(user?.role === "admin" || user?.role === "manager") && (
+                  <button type="button" role="menuitem" onClick={() => { try { sessionStorage.removeItem("prime_area"); } catch { /* abaikan */ } navigate("/pilih-area"); }}>Ganti area</button>
+                )}
                 <button type="button" role="menuitem" onClick={handleSignOut}>
                   Keluar
                 </button>
