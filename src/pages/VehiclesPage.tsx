@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/auth-context";
+import { POOL_ADDRESS, emailPdf, exportExcel, printTable } from "../exportTable";
+import ExportButtons from "../components/ExportButtons";
+import type { ExportColumn } from "../exportTable";
 import { createVehicle, deleteVehicle, listCompanies, listVehicles, updateVehicle } from "../api/vehicles";
 import type { VehicleRow, VehicleStatus } from "../api/vehicles";
 import VehicleLabelModal from "../components/VehicleLabelModal";
@@ -96,6 +99,22 @@ function dueClass(s: string | null): string {
   return "";
 }
 
+const EXPORT_COLS: ExportColumn<VehicleRow>[] = [
+  { header: "Nopol", value: (r) => r.plate_number, width: 14 },
+  { header: "Model", value: (r) => r.model, width: 26 },
+  { header: "Tahun", value: (r) => r.model_year, width: 8 },
+  { header: "Tipe", value: (r) => r.vehicle_type, width: 14 },
+  { header: "Warna", value: (r) => r.color, width: 12 },
+  { header: "Pemilik", value: (r) => r.owner, width: 30 },
+  { header: "Pemegang BPKB", value: (r) => r.bpkb_holder, width: 30 },
+  { header: "No. BPKB", value: (r) => r.bpkb_no, width: 18 },
+  { header: "No. Rangka", value: (r) => r.vin, width: 22 },
+  { header: "No. Mesin", value: (r) => r.engine_number, width: 20 },
+  { header: "Lokasi Pool", value: (r) => r.pool_location, width: 14 },
+  { header: "Status", value: (r) => r.status, width: 12 },
+  { header: "STNK 5 Tahunan", value: (r) => (r.stnk_expiry_5y ? fmtDate(r.stnk_expiry_5y) : ""), width: 16 },
+  { header: "Pajak Tahunan", value: (r) => (r.tax_expiry ? fmtDate(r.tax_expiry) : ""), width: 16 },
+];
 function fmtDate(s: string | null): string {
   if (!s) return "-";
   const [y, m, d] = s.split("-");
@@ -179,6 +198,30 @@ export default function VehiclesPage() {
   const pageRows = sorted.slice(offset, offset + LIMIT);
   const from = sorted.length > 0 ? offset + 1 : 0;
   const to = Math.min(offset + LIMIT, sorted.length);
+  function exportSubtitle(): string {
+    const parts: string[] = [];
+    if (q.trim()) parts.push('Cari: "' + q.trim() + '"');
+    if (fStatus) parts.push("Status: " + fStatus);
+    if (fPool) parts.push("Lokasi pool: " + fPool);
+    if (fCompany) parts.push("Perusahaan: " + fCompany);
+    return parts.length > 0 ? parts.join(" | ") : "Semua data";
+  }
+
+  async function doExcel() {
+    try {
+      await exportExcel("kendaraan", "Kendaraan", EXPORT_COLS, sorted);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Gagal membuat file Excel");
+    }
+  }
+
+  function doPdf() {
+    try {
+      printTable("Data Kendaraan", exportSubtitle(), EXPORT_COLS, sorted, "Alamat pool: " + POOL_ADDRESS);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Gagal membuka jendela cetak");
+    }
+  }
 
   const overdue = useMemo(
     () => (rows ?? []).filter((r) => r.status === "Active" && (dueClass(r.tax_expiry) === "veh-over" || dueClass(r.stnk_expiry_5y) === "veh-over")).length,
@@ -338,6 +381,7 @@ export default function VehiclesPage() {
             </option>
           ))}
         </select>
+        <ExportButtons count={sorted.length} onExcel={() => void doExcel()} onPdf={doPdf} onEmail={() => void emailPdf("Data Kendaraan", exportSubtitle(), "data_kendaraan", EXPORT_COLS, sorted, "Alamat pool: " + POOL_ADDRESS).catch((e: unknown) => window.alert(e instanceof Error ? e.message : "Gagal menyiapkan email"))} />
       </div>
 
       {(overdue > 0 || soon > 0) && (

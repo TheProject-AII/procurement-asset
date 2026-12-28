@@ -6,6 +6,9 @@ import type { PrMaster } from "../api/pr";
 import type { StockItem, StockMove } from "../api/stock";
 import { fmtDateTime } from "./prStatus";
 import { useAuth } from "../auth/auth-context";
+import ExportButtons from "../components/ExportButtons";
+import { emailPdf, exportExcel, printTable } from "../exportTable";
+import type { ExportColumn } from "../exportTable";
 
 type SortKey = "item_name" | "entity_code" | "site" | "qty" | "updated_at";
 
@@ -16,6 +19,20 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const num = (n: number) => n.toLocaleString("id-ID");
+function fmtUpd(v: string): string {
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return v;
+  return d.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+}
+
+const EXPORT_COLS: ExportColumn<StockItem>[] = [
+  { header: "Barang", value: (r) => r.item_name, width: 36 },
+  { header: "Perusahaan", value: (r) => r.entity_code, width: 12 },
+  { header: "Site", value: (r) => r.site, width: 22 },
+  { header: "Jumlah", value: (r) => r.qty, width: 10 },
+  { header: "Satuan", value: (r) => r.unit, width: 10 },
+  { header: "Update terakhir", value: (r) => fmtUpd(r.updated_at), width: 18 },
+];
 
 export default function StokPage() {
   const { user } = useAuth();
@@ -79,6 +96,29 @@ export default function StokPage() {
   const cur = Math.min(page, pages - 1);
   const start = cur * pageSize;
   const shown = sorted.slice(start, start + pageSize);
+  const exportSubtitle = (): string => {
+    const parts: string[] = [];
+    if (entity) parts.push("Perusahaan: " + entity);
+    if (site) parts.push("Site: " + site);
+    if (search.trim()) parts.push("Cari: " + search.trim());
+    return parts.length ? parts.join(" | ") : "Semua data";
+  };
+
+  const doExcel = async () => {
+    try {
+      await exportExcel("data_stok", "Data Stok", EXPORT_COLS, sorted);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Export gagal");
+    }
+  };
+
+  const doPdf = () => {
+    try {
+      printTable("Data Stok", exportSubtitle(), EXPORT_COLS, sorted);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Export gagal");
+    }
+  };
 
   const toggleSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -240,7 +280,8 @@ export default function StokPage() {
             </option>
           ))}
         </select>
-      {isPeminta && (<button type="button" className="btn-receive" onClick={openAddDlg}>Tambah stok awal</button>)}
+      <ExportButtons count={sorted.length} onExcel={() => void doExcel()} onPdf={doPdf} onEmail={() => void emailPdf("Data Stok", exportSubtitle(), "data_stok", EXPORT_COLS, sorted).catch((e: unknown) => window.alert(e instanceof Error ? e.message : "Gagal menyiapkan email"))} />
+        {isPeminta && (<button type="button" className="btn-receive" onClick={openAddDlg}>Tambah stok awal</button>)}
       </div>
       {error && <p className="error">{error}</p>}
       {useErr && <p className="error">{useErr}</p>}

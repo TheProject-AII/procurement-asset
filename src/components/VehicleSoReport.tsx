@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import ExportButtons from "./ExportButtons";
+import { emailPdf } from "../exportTable";
+import type { ExportColumn } from "../exportTable";
 import type { ReactNode } from "react";
 import { ApiError } from "../api/client";
 import { getVehicleOpnameSummary, listVehicleOpnameRows } from "../api/vehicleOpname";
@@ -22,6 +25,20 @@ const pctNum = (c: number, t: number) => (t === 0 ? 0 : Math.round((c * 100) / t
 const pct = (c: number, t: number) =>
   t === 0 ? "0" : (Math.round((c * 1000) / t) / 10).toFixed(1).replace(".", ",");
 
+const soNote = (r: { changed_fields: string | null; note: string | null }) =>
+  [r.changed_fields ? "Diubah: " + r.changed_fields : "", r.note ?? ""]
+    .filter((x) => x)
+    .join(" - ") || "-";
+
+const EXPORT_COLS: ExportColumn<VehicleOpnameRow>[] = [
+  { header: "Nopol", value: (r) => r.plate_number, width: 14 },
+  { header: "Kendaraan", value: (r) => [r.model, r.model_year].filter(Boolean).join(" ") || "-", width: 28 },
+  { header: "Status", value: (r) => r.status, width: 12 },
+  { header: "Lokasi pool", value: (r) => r.location, width: 20 },
+  { header: "Dicek", value: (r) => (r.checked_at ? fmtDateTime(r.checked_at) : "Belum dicek"), width: 18 },
+  { header: "Petugas", value: (r) => r.by_name ?? "-", width: 16 },
+  { header: "Keterangan", value: (r) => soNote(r), width: 30 },
+];
 export default function VehicleSoReport({ switcher }: { switcher: ReactNode }) {
   const [from, setFrom] = useState(yearStart());
   const [to, setTo] = useState(todayStr());
@@ -67,6 +84,12 @@ export default function VehicleSoReport({ switcher }: { switcher: ReactNode }) {
     };
   }, [from, to, location, state]);
 
+  const stLabel = state === "checked" ? "Sudah dicek" : state === "unchecked" ? "Belum dicek" : "Semua kendaraan";
+  const soSubtitle =
+    "Periode: " + dmy(from) + " s/d " + dmy(to) + " | " +
+    (location ? "Lokasi pool: " + location : "Semua lokasi pool") + " | " + stLabel +
+    (sum ? " | Total: " + num(sum.total) + ", sudah dicek: " + num(sum.checked) + ", belum: " + num(sum.unchecked) : "");
+
   return (
     <div className="page so-report">
       {switcher}
@@ -110,9 +133,7 @@ export default function VehicleSoReport({ switcher }: { switcher: ReactNode }) {
           <option value="checked">Sudah dicek</option>
           <option value="unchecked">Belum dicek</option>
         </select>
-        <button type="button" className="btn-pdf" onClick={() => window.print()}>
-          Cetak / Simpan PDF
-        </button>
+        <ExportButtons count={rows ? rows.length : 0} onPdf={() => window.print()} onEmail={() => void emailPdf("Laporan Stok Opname Kendaraan", soSubtitle, "laporan_so_kendaraan", EXPORT_COLS, rows ?? []).catch((e: unknown) => window.alert(e instanceof Error ? e.message : "Gagal menyiapkan email"))} />
       </div>
 
       {badPeriod && <p className="error">Periode tidak valid: tanggal awal harus sebelum tanggal akhir.</p>}

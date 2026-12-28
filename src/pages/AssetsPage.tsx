@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { getAssets } from "../api/assets";
+import ExportButtons from "../components/ExportButtons";
+import { emailPdf, exportExcel, printTable } from "../exportTable";
+import type { ExportColumn } from "../exportTable";
 import LabelModal from "../components/LabelModal";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/auth-context";
@@ -17,6 +20,26 @@ const CATEGORIES: [string, string][] = [
 ];
 const STATUSES = ["Active", "Repair", "Borrowed", "Disposed", "Lost"];
 const rupiah = new Intl.NumberFormat("id-ID");
+function fmtD(v: string | null): string {
+  if (!v) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : v;
+}
+
+const EXPORT_COLS: ExportColumn<AssetListItem>[] = [
+  { header: "Kode aset", value: (r) => r.asset_code, width: 18 },
+  { header: "Nama", value: (r) => r.asset_name, width: 34 },
+  { header: "SN", value: (r) => r.serial_number ?? "", width: 20 },
+  { header: "Entity", value: (r) => r.entity, width: 9 },
+  { header: "Kategori", value: (r) => r.category_name, width: 20 },
+  { header: "Divisi", value: (r) => r.division, width: 18 },
+  { header: "Lokasi", value: (r) => r.location, width: 20 },
+  { header: "PIC", value: (r) => r.user_pic ?? "", width: 20 },
+  { header: "Tgl beli", value: (r) => fmtD(r.purchase_date), width: 12 },
+  { header: "Harga", value: (r) => r.purchase_price ?? "", width: 14 },
+  { header: "Status", value: (r) => r.status, width: 11 },
+  { header: "Kondisi", value: (r) => r.asset_condition, width: 12 },
+];
 
 const COLUMNS: { key: AssetSortKey; label: string; num?: boolean }[] = [
   { key: "asset_code", label: "Kode aset" },
@@ -48,6 +71,7 @@ export default function AssetsPage() {
     data: Paginated<AssetListItem>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [labelAsset, setLabelAsset] = useState<{
     code: string;
@@ -112,6 +136,60 @@ export default function AssetsPage() {
   const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0;
   const to = data ? Math.min(data.page * data.limit, data.total) : 0;
   const offset = data ? (data.page - 1) * data.limit : 0;
+  async function fetchAllAssets(): Promise<AssetListItem[]> {
+    const base = {
+      limit: 100,
+      q,
+      entity,
+      category,
+      status,
+      sort: sort || undefined,
+      dir,
+    };
+    const first = await getAssets({ ...base, page: 1 });
+    let all: AssetListItem[] = first.data;
+    for (let p = 2; p <= first.total_pages; p++) {
+      const r = await getAssets({ ...base, page: p });
+      all = all.concat(r.data);
+    }
+    return all;
+  }
+
+  function exportSubtitle(): string {
+    const parts: string[] = [];
+    if (entity) parts.push("Entity: " + entity);
+    if (category) {
+      const hit = CATEGORIES.find((c) => c[0] === category);
+      parts.push("Kategori: " + (hit ? hit[1] : category));
+    }
+    if (status) parts.push("Status: " + status);
+    if (q) parts.push("Cari: " + q);
+    return parts.length ? parts.join(" | ") : "Semua data";
+  }
+
+  async function doExcel() {
+    setExporting(true);
+    try {
+      const all = await fetchAllAssets();
+      await exportExcel("data_aset", "Data Aset", EXPORT_COLS, all);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Export gagal");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function doPdf() {
+    setExporting(true);
+    try {
+      const all = await fetchAllAssets();
+      printTable("Data Aset", exportSubtitle(), EXPORT_COLS, all);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Export gagal");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="page assets-page">
@@ -166,6 +244,7 @@ export default function AssetsPage() {
             </option>
           ))}
         </select>
+        <ExportButtons count={exporting ? 0 : (data?.total ?? 0)} onExcel={() => void doExcel()} onPdf={() => void doPdf()} onEmail={() => void emailPdf("Data Aset", exportSubtitle(), "data_aset", EXPORT_COLS, fetchAllAssets()).catch((e: unknown) => window.alert(e instanceof Error ? e.message : "Gagal menyiapkan email"))} />
       </div>
 
       {error && <p className="error">{error}</p>}
